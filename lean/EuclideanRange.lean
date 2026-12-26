@@ -1280,10 +1280,9 @@ lemma dual_nonempty : (dualValues μ ν).Nonempty := by
   rw [inner_sub_left,inner_sub_right,inner_sub_right,real_inner_comm u v] at h
   linarith
 
-lemma dual_bounded : BddBelow (dualValues μ ν) := by
+lemma dual_zero : 0 ∈ lowerBounds (dualValues μ ν) := by
   letI := x.prob
   letI := y.prob
-  refine ⟨0,?_⟩
   rintro _ ⟨a,b,ha,hb,h,rfl⟩
   have hi (u : E) : -(∫ v, b v ∂ν) ≤ a u := by
     have hi := integral_mono (y.linear u)
@@ -1295,6 +1294,10 @@ lemma dual_bounded : BddBelow (dualValues μ ν) := by
   have hq := integral_mono (integrable_const (μ := μ) (-(∫ v, b v ∂ν))) ha hi
   rw [integral_const,measureReal_univ_eq_one,one_smul] at hq
   linarith
+
+lemma dual_bounded : BddBelow (dualValues μ ν) := ⟨0,x.dual_zero y⟩
+
+lemma cross_nonneg : 0 ≤ cross μ ν := le_csInf (x.dual_nonempty y) (x.dual_zero y)
 
 lemma cost : transportSq μ ν = V+U-2*cross μ ν := by
   rw [transportSq,x.moment,y.moment]
@@ -1345,10 +1348,9 @@ variable [BorelSpace E] [CompleteSpace E]
 variable (x : Centered μ V) (y : Centered ν U)
 include x y
 
-theorem test_upper (d : Interior V U (cross μ ν)) {f : E → ℝ} (hf : Test f) :
-    (∫ u, f u ∂μ) - (∫ v, f v ∂ν) ≤ upper V U (cross μ ν) := by
+theorem test_upper (d : Interior V U h) (he : h ≤ cross μ ν) {f : E → ℝ} (hf : Test f) :
+    (∫ u, f u ∂μ) - (∫ v, f v ∂ν) ≤ upper V U h := by
   obtain ⟨g,hg⟩ := test_iff_taylor.mp hf
-  let h := cross μ ν
   let B := upper V U h
   let p (u : E) := f u - ⟪g 0,u⟫
   let a (u : E) := ((V+U)*quad u - (4*B)*p u)/(4*h)
@@ -1369,7 +1371,7 @@ theorem test_upper (d : Interior V U (cross μ ν)) {f : E → ℝ} (hf : Test f
       4*B*(f u-f v-(⟪g 0,u⟫-⟪g 0,v⟫)) at hi
     linarith only [hi]
   have h0 : h ≤ (∫ u, a u ∂μ) + (∫ v, b v ∂ν) :=
-    csInf_le (x.dual_bounded y) ⟨a,b,hp,hq,hf',rfl⟩
+    he.trans (csInf_le (x.dual_bounded y) ⟨a,b,hp,hq,hf',rfl⟩)
   unfold a b at h0
   rw [integral_div,integral_div,integral_sub (x.second.const_mul _) (ha.const_mul _),
       integral_add (y.second.const_mul _) (hc.const_mul _)] at h0
@@ -1382,25 +1384,95 @@ theorem test_upper (d : Interior V U (cross μ ν)) {f : E → ℝ} (hf : Test f
   apply le_of_mul_le_mul_left _ hb
   linarith only [he,h0]
 
-theorem universal_upper (d : Interior V U (cross μ ν)) :
-    zeta μ ν ≤ upper V U (cross μ ν) := by
+theorem upper_at (d : Interior V U h) (he : h ≤ cross μ ν) :
+    zeta μ ν ≤ upper V U h := by
   apply csSup_le (test_nonempty μ ν)
   rintro _ ⟨f,hf,rfl⟩
-  have hn := x.test_upper y d (negTest hf)
+  have hn := x.test_upper y d he (negTest hf)
   rw [integral_neg,integral_neg] at hn
-  exact abs_le.mpr ⟨by linarith only [hn],x.test_upper y d hf⟩
+  exact abs_le.mpr ⟨by linarith only [hn],x.test_upper y d he hf⟩
 
-theorem test_le (d : Interior V U (cross μ ν)) {f : E → ℝ} (hf : Test f) :
-    (∫ u, f u ∂μ) - (∫ v, f v ∂ν) ≤ zeta μ ν := by
-  apply (le_abs_self _).trans
-  refine le_csSup ?_ ⟨f,hf,rfl⟩
-  refine ⟨upper V U (cross μ ν),?_⟩
-  rintro _ ⟨g,hg,rfl⟩
-  have hn := x.test_upper y d (negTest hg)
-  rw [integral_neg,integral_neg] at hn
-  exact abs_le.mpr ⟨by linarith only [hn],x.test_upper y d hg⟩
+omit y [BorelSpace E] [CompleteSpace E] in
+lemma moment_nonneg : 0 ≤ V := by
+  rw [← x.moment]
+  exact integral_nonneg (fun _ => square_nonneg _)
 
-theorem weighted [FiniteDimensional ℝ E] (d : Interior V U (cross μ ν)) {r s : ℝ}
+omit [BorelSpace E] [CompleteSpace E] in
+lemma cross_sq : cross μ ν ^ 2 ≤ V*U := by
+  have aux (t : ℝ) (ht : 0 < t) : 2*t*cross μ ν ≤ V+t^2*U := by
+    have hi : (∫ u, quad u/(2*t) ∂μ) + (∫ v, t^2*quad v/(2*t) ∂ν) ∈ dualValues μ ν := by
+      refine ⟨_,_,x.second.div_const (2*t),(y.second.const_mul (t^2)).div_const (2*t),?_,rfl⟩
+      intro u v
+      rw [← add_div,le_div_iff₀ (by positivity : 0 < 2*t)]
+      have hn := square_nonneg (u-t • v)
+      simp only [inner_sub_left,inner_sub_right,real_inner_smul_left,real_inner_smul_right,
+        real_inner_comm u v] at hn
+      unfold quad
+      linarith only [hn]
+    have he := csInf_le (x.dual_bounded y) hi
+    rw [integral_div,integral_div,integral_const_mul,x.moment,y.moment,
+      ← add_div,le_div_iff₀ (by positivity : 0 < 2*t),mul_comm] at he
+    exact he
+  have hv := x.moment_nonneg
+  have hu := y.moment_nonneg
+  rcases (x.cross_nonneg y).eq_or_lt with he|hh
+  · rw [← he, zero_pow (by decide : 2 ≠ 0)]
+    exact mul_nonneg hv hu
+  rcases hu.eq_or_lt with he|hu
+  · have hg := aux ((V+1)/cross μ ν) (by positivity)
+    rw [← he,mul_zero,add_zero,mul_assoc,div_mul_cancel₀ _ hh.ne'] at hg
+    linarith
+  · have hg := aux (cross μ ν/U) (by positivity)
+    field_simp at hg
+    linarith
+
+omit y in
+lemma crude {f : E → ℝ} (hf : Test f) :
+    |(∫ u, f u ∂μ) - f 0| ≤ V / 2 := by
+  letI := x.prob
+  obtain ⟨g,hg⟩ := test_iff_taylor.mp hf
+  have hi := ((x.integrable hf).sub (integrable_const (μ := μ) (f 0))).sub (x.linear (g 0))
+  have he (u : E) : |f u - f 0 - ⟪g 0,u⟫| ≤ quad u/2 := by
+    simpa [quad] using hg u 0
+  have hp := (abs_integral_le_integral_abs (μ := μ) (f := fun u => f u - f 0 - ⟪g 0,u⟫)).trans
+    (integral_mono hi.abs (x.second.div_const 2) he)
+  have ht : Integrable (fun u => f u - f 0) μ := (x.integrable hf).sub (integrable_const _)
+  rw [integral_sub ht (x.linear (g 0)),
+    integral_sub (x.integrable hf) (integrable_const _),integral_const,measureReal_univ_eq_one,
+    one_smul,x.mean,sub_zero,integral_div,x.moment] at hp
+  exact hp
+
+lemma crude_bound : (V+U)/2 ∈ upperBounds (testValues μ ν) := by
+  rintro _ ⟨f,hf,rfl⟩
+  have h₁ := abs_le.mp (x.crude hf)
+  have h₂ := abs_le.mp (y.crude hf)
+  apply abs_le.mpr
+  constructor <;> linarith
+
+theorem universal_upper : zeta μ ν ≤ upper V U (cross μ ν) := by
+  have hv := x.moment_nonneg
+  have hu := y.moment_nonneg
+  rcases (x.cross_nonneg y).eq_or_lt with he|hh
+  · rw [← he,upper,zero_pow (by decide : 2 ≠ 0),mul_zero,sub_zero,sqrt_sq (add_nonneg hv hu)]
+    exact csSup_le (test_nonempty μ ν) (x.crude_bound y)
+  have hb := x.cross_sq y
+  have hm := lt_of_lt_of_le (sq_pos_of_pos hh) hb
+  have hcl : IsClosed {t | zeta μ ν ≤ upper V U t} :=
+    isClosed_le continuous_const (by unfold upper; fun_prop)
+  have hsub : Ioo (0:ℝ) (cross μ ν) ⊆ {t | zeta μ ν ≤ upper V U t} := by
+    rintro t ⟨ht,ht'⟩
+    apply x.upper_at y _ ht'.le
+    exact ⟨pos_of_mul_pos_left hm hu,pos_of_mul_pos_right hm hv,ht,
+      lt_of_lt_of_le ((sq_lt_sq₀ ht.le hh.le).mpr ht') hb⟩
+  have hc := closure_minimal hsub hcl
+  rw [closure_Ioo hh.ne] at hc
+  exact hc ⟨hh.le, le_rfl⟩
+
+theorem test_le {f : E → ℝ} (hf : Test f) :
+    (∫ u, f u ∂μ) - (∫ v, f v ∂ν) ≤ zeta μ ν :=
+  (le_abs_self _).trans (le_csSup ⟨_,x.crude_bound y⟩ ⟨f,hf,rfl⟩)
+
+theorem weighted [FiniteDimensional ℝ E] {r s : ℝ}
     (hr : 0 < r) (hs : 0 < s) :
     (2*r-r^2)*V+(2*s-s^2)*U-2*r*s*cross μ ν-(V+U)/2 ≤ zeta μ ν := by
   have ht : 0 < 2*r*s := by positivity
@@ -1408,7 +1480,7 @@ theorem weighted [FiniteDimensional ℝ E] (d : Interior V U (cross μ ν)) {r s
     apply le_csInf (x.dual_nonempty y)
     rintro _ ⟨a,b,ha,hb,h,rfl⟩
     obtain ⟨f,hf,h₁,h₂⟩ := separation h hr hs
-    have hi := x.test_le y d hf
+    have hi := x.test_le y hf
     have h₃ := integral_mono (((x.second.const_mul (2*r-r^2-1/2)).sub (ha.const_mul (2*r*s))))
       (x.integrable hf) (fun u => h₁ u)
     have h₄ := integral_mono (y.integrable hf)
@@ -1421,7 +1493,7 @@ theorem weighted [FiniteDimensional ℝ E] (d : Interior V U (cross μ ν)) {r s
     linarith only [hi,h₃,h₄]
   linarith only [(div_le_iff₀ ht).mp he]
 
-lemma quadratic (d : Interior V U (cross μ ν)) : |V-U|/2 ≤ zeta μ ν := by
+lemma quadratic : |V-U|/2 ≤ zeta μ ν := by
   let f := fun u : E => (1/2)*quad u
   have hf : Test f := by
     apply Taylor.test (g := id)
@@ -1431,27 +1503,32 @@ lemma quadratic (d : Interior V U (cross μ ν)) : |V-U|/2 ≤ zeta μ ν := by
     rw [abs_le]
     simp only [inner_sub_left,inner_sub_right,real_inner_comm u v] at hn ⊢
     constructor <;> linarith
-  have h₁ := x.test_le y d hf
-  have h₂ := x.test_le y d (negTest hf)
+  have h₁ := x.test_le y hf
+  have h₂ := x.test_le y (negTest hf)
   rw [integral_neg,integral_neg] at h₂
   unfold f at h₁ h₂
   simp only [integral_const_mul,x.moment,y.moment] at h₁ h₂
   rw [div_le_iff₀ (by norm_num : (0:ℝ) < 2), abs_le]
   constructor <;> linarith
 
-theorem universal_lower [FiniteDimensional ℝ E] (d : Interior V U (cross μ ν)) :
+theorem universal_lower [FiniteDimensional ℝ E] :
     lower V U (cross μ ν) ≤ zeta μ ν := by
   unfold lower
   split
   next h =>
-    have hd := sub_pos.mpr d.hi
-    have h₁ := mul_pos d.hu (sub_pos.mpr (lt_min_iff.mp h).1)
-    have h₂ := mul_pos d.hv (sub_pos.mpr (lt_min_iff.mp h).2)
-    apply le_trans _ (x.weighted y d (div_pos h₁ hd) (div_pos h₂ hd))
+    have hn := x.cross_nonneg y
+    obtain ⟨hv,hu⟩ := lt_min_iff.mp h
+    have hd : 0 < V*U-cross μ ν^2 := by
+      rw [sub_pos, sq]
+      exact (mul_le_mul_of_nonneg_right hv.le hn).trans_lt
+        (mul_lt_mul_of_pos_left hu (lt_of_le_of_lt hn hv))
+    have h₁ := mul_pos (lt_of_le_of_lt hn hu) (sub_pos.mpr (lt_min_iff.mp h).1)
+    have h₂ := mul_pos (lt_of_le_of_lt hn hv) (sub_pos.mpr (lt_min_iff.mp h).2)
+    apply le_trans _ (x.weighted y (div_pos h₁ hd) (div_pos h₂ hd))
     apply le_of_eq
     field_simp
     ring
-  next => exact x.quadratic y d
+  next => exact x.quadratic y
 
 end Centered
 end EuclideanRange.Laws
@@ -1659,13 +1736,13 @@ def possible (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [MeasurableSpace E] [CompleteSpace E] (V U h : ℝ) : Set ℝ :=
   {z | ∃ μ : Measure E, z ∈ partners μ V U h}
 
-theorem law_bounds (d : Interior V U h) (hg : admissible μ ν V U h) :
+theorem law_bounds (hg : admissible μ ν V U h) :
     zeta μ ν ∈ Icc (lower V U h) (upper V U h) := by
   obtain ⟨x,y,ht⟩ := hg
   rw [x.cost y] at ht
   have he : cross μ ν = h := by linarith only [ht]
-  rw [← he] at d ⊢
-  exact ⟨x.universal_lower y d,x.universal_upper y d⟩
+  rw [← he]
+  exact ⟨x.universal_lower y,x.universal_upper y⟩
 
 theorem realize_atoms (hd : 2 ≤ Module.finrank ℝ E) {a z : ℝ} {u : E}
     (d : Interior V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V)
@@ -1696,7 +1773,7 @@ theorem prescribed_first (hd : 2 ≤ Module.finrank ℝ E) {a : ℝ} {u : E}
     partners (firstLaw a u) V U h = Icc (lower V U h) (upper V U h) := by
   apply Set.Subset.antisymm
   · rintro _ ⟨ν,hg,rfl⟩
-    exact law_bounds d hg
+    exact law_bounds hg
   · intro z hz
     obtain ⟨P,_,_,hp,hg,he⟩ := realize_atoms hd d ha hv hz
     rw [← hp]
@@ -1706,7 +1783,7 @@ theorem full_range (hd : 2 ≤ Module.finrank ℝ E) (d : Interior V U h) :
     possible E V U h = Icc (lower V U h) (upper V U h) := by
   apply Set.Subset.antisymm
   · rintro _ ⟨μ,ν,hg,rfl⟩
-    exact law_bounds d hg
+    exact law_bounds hg
   · have hp : 0 < Module.finrank ℝ E := by omega
     obtain ⟨u,hu⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hp
     have hq := real_inner_self_pos.mpr hu
@@ -2190,6 +2267,245 @@ theorem coupling_atoms (hd : 2 ≤ Module.finrank ℝ E) {a z : ℝ} {u : E}
 
 end EuclideanRange.Laws
 
+namespace EuclideanRange.Laws
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [MeasurableSpace E] {μ ν : Measure E} {V U : ℝ}
+
+/-!
+# Feasibility and the two boundary cases
+-/
+
+variable {h z : ℝ}
+
+/-- The full closed domain of moment and transport data in dimension at least two. -/
+structure Data (V U h : ℝ) : Prop where
+  hv : 0 ≤ V
+  hu : 0 ≤ U
+  hh : 0 ≤ h
+  hi : h^2 ≤ V*U
+
+namespace Data
+variable (d : Data V U h)
+include d
+
+theorem maximal (he : h^2 = V*U) :
+    lower V U h = |V-U|/2 ∧ upper V U h = |V-U|/2 := by
+  have hn : ¬h < min V U := by
+    intro ht
+    obtain ⟨hv,hu⟩ := lt_min_iff.mp ht
+    have hl := (mul_le_mul_of_nonneg_right hv.le d.hh).trans_lt
+      (mul_lt_mul_of_pos_left hu (d.hh.trans_lt hv))
+    linarith only [hl,he]
+  rw [lower, if_neg hn,upper,he,show (V+U)^2-4*(V*U) = (V-U)^2 by ring,Real.sqrt_sq_eq_abs]
+  exact ⟨rfl,rfl⟩
+
+theorem zero (he : h = 0) :
+    lower V U h = (V+U)/2 ∧ upper V U h = (V+U)/2 := by
+  subst h
+  have hv := d.hv
+  have hu := d.hu
+  constructor
+  · unfold lower
+    split
+    next h =>
+      obtain ⟨h₁,h₂⟩ := lt_min_iff.mp h
+      rw [zero_pow (by decide : 2 ≠ 0),sub_zero,mul_div_cancel_right₀ _ (mul_pos h₁ h₂).ne']
+      ring
+    next h =>
+      rw [not_lt,min_le_iff] at h
+      rcases h with h|h
+      · rw [h.antisymm hv,zero_sub,abs_neg,abs_of_nonneg hu,zero_add]
+      · rw [h.antisymm hu,sub_zero,abs_of_nonneg hv,add_zero]
+  · rw [upper, zero_pow (by decide : 2 ≠ 0),mul_zero,sub_zero,Real.sqrt_sq (add_nonneg hv hu)]
+
+lemma cases : Interior V U h ∨ lower V U h = upper V U h := by
+  rcases d.hh.eq_or_lt with h₀|h₀
+  · exact Or.inr ((d.zero h₀.symm).1.trans (d.zero h₀.symm).2.symm)
+  rcases d.hi.eq_or_lt with hp|hp
+  · exact Or.inr ((d.maximal hp).1.trans (d.maximal hp).2.symm)
+  have hm := lt_trans (sq_pos_of_pos h₀) hp
+  exact Or.inl ⟨pos_of_mul_pos_left hm d.hu,pos_of_mul_pos_right hm d.hv,h₀,hp⟩
+
+end Data
+
+variable [FiniteDimensional ℝ E]
+
+omit [MeasurableSpace E] in
+lemma vector_of_moment (hd : 2 ≤ Module.finrank ℝ E) (hv : 0 ≤ V) :
+    ∃ w : E, ⟪w,w⟫ = V := by
+  have hp : 0 < Module.finrank ℝ E := by omega
+  obtain ⟨u,hu⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hp
+  obtain ⟨w,hw,_⟩ := orthogonal_unit hd hu
+  refine ⟨Real.sqrt V • w,?_⟩
+  rw [real_inner_smul_left,real_inner_smul_right,hw,mul_one,← sq,Real.sq_sqrt hv]
+
+omit [MeasurableSpace E] in
+lemma matched_pair (hd : 2 ≤ Module.finrank ℝ E) {a : ℝ} {u : E}
+    (d : Data V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V) :
+    ∃ P : Pair E, P.a = a ∧ P.u = u ∧ P.V = V ∧ P.U = U ∧ P.H = h ∧ P.K = 1 := by
+  have hm : h^2 ≤ ⟪u,u⟫ * (a*U) := by
+    apply d.hi.trans
+    rw [← hv]
+    exact le_of_eq (by ring)
+  have hve : ∃ v : E, ⟪u,v⟫ = h ∧ ⟪v,v⟫ = a*U := by
+    by_cases hu : u = 0
+    · obtain ⟨v,hv'⟩ := vector_of_moment hd (mul_nonneg ha.le d.hu)
+      rw [hu,inner_zero_left,zero_mul] at hm
+      refine ⟨v,?_,hv'⟩
+      rw [hu,inner_zero_left]
+      nlinarith
+    · obtain ⟨w,hw,ho⟩ := orthogonal_unit hd hu
+      exact orthogonal_choice (real_inner_self_pos.mpr hu) hw ho hm
+  obtain ⟨v,hh,hq⟩ := hve
+  have hab : a*a⁻¹ = 1 := mul_inv_cancel₀ ha.ne'
+  let P : Pair E := ⟨a,a⁻¹,u,v,ha,inv_pos.mpr ha,hab.ge,hh.symm ▸ d.hh⟩
+  refine ⟨P,rfl,rfl,hv,?_,hh,hab⟩
+  change a⁻¹*⟪v,v⟫ = U
+  rw [hq,inv_mul_cancel_left₀ ha.ne']
+
+variable [BorelSpace E] [CompleteSpace E]
+
+omit [CompleteSpace E] in
+theorem cost_data (x : Centered μ V) (y : Centered ν U)
+    (hc : wassersteinSq μ ν = V+U-2*h) : Data V U h := by
+  rw [x.wasserstein_eq y,x.cost y] at hc
+  have he : cross μ ν = h := by linarith only [hc]
+  rw [← he]
+  exact ⟨x.moment_nonneg,y.moment_nonneg,x.cross_nonneg y,x.cross_sq y⟩
+
+theorem closed_atoms (hd : 2 ≤ Module.finrank ℝ E) {a : ℝ} {u : E}
+    (d : Data V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V)
+    (hz : z ∈ Icc (lower V U h) (upper V U h)) :
+    ∃ P : Pair E, P.a = a ∧ P.u = u ∧ P.left = firstLaw a u ∧
+      Centered P.left V ∧ Centered P.right U ∧
+      wassersteinSq P.left P.right = V+U-2*h ∧ zeta P.left P.right = z := by
+  rcases d.cases with hi|he
+  · exact coupling_atoms hd hi ha hv hz
+  obtain ⟨P,ha',hu',hV,hU,hH,_⟩ := matched_pair hd d ha hv
+  have x : Centered P.left V := hV ▸ P.left_centered
+  have y : Centered P.right U := hU ▸ P.right_centered
+  have hc : transportSq P.left P.right = V+U-2*h := by
+    rw [P.primal_dual,P.wSq_eq,hV,hU,hH]
+  have hl := law_bounds (show admissible P.left P.right V U h from ⟨x,y,hc⟩)
+  rw [he,Icc_self,mem_singleton_iff] at hl hz
+  exact ⟨P,ha',hu',by rw [Pair.left,ha',hu'],x,y,(x.wasserstein_eq y).trans hc,hl.trans hz.symm⟩
+
+theorem closed_prescribed (hd : 2 ≤ Module.finrank ℝ E) {a : ℝ} {u : E}
+    (d : Data V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V) :
+    {z | ∃ ν : Measure E, Centered (firstLaw a u) V ∧ Centered ν U ∧
+       wassersteinSq (firstLaw a u) ν = V+U-2*h ∧ zeta (firstLaw a u) ν = z} =
+       Icc (lower V U h) (upper V U h) := by
+  ext z
+  constructor
+  · rintro ⟨ν,x,y,hc,rfl⟩
+    rw [x.wasserstein_eq y] at hc
+    exact law_bounds ⟨x,y,hc⟩
+  · intro hz
+    obtain ⟨P,_,_,hl,x,y,hc,he⟩ := closed_atoms hd d ha hv hz
+    exact ⟨P.right,hl ▸ x,y,hl ▸ hc,hl ▸ he⟩
+
+theorem closed_range (hd : 2 ≤ Module.finrank ℝ E) (d : Data V U h) :
+    couplingRange E V U h = Icc (lower V U h) (upper V U h) := by
+  ext z
+  constructor
+  · rintro ⟨μ,ν,x,y,hc,rfl⟩
+    rw [x.wasserstein_eq y] at hc
+    exact law_bounds ⟨x,y,hc⟩
+  · intro hz
+    obtain ⟨u,hu⟩ := vector_of_moment hd d.hv
+    obtain ⟨P,_,_,_,x,y,hc,he⟩ := closed_atoms hd d zero_lt_one
+      ((one_mul ⟪u,u⟫).trans hu) hz
+    exact ⟨P.left,P.right,x,y,hc,he⟩
+
+theorem feasible_iff (hd : 2 ≤ Module.finrank ℝ E) :
+    (couplingRange E V U h).Nonempty ↔ Data V U h := by
+  constructor
+  · rintro ⟨z,μ,ν,x,y,hc,_⟩
+    exact cost_data x y hc
+  · intro d
+    obtain ⟨u,hu⟩ := vector_of_moment hd d.hv
+    obtain ⟨P,_,_,hV,hU,hH,_⟩ := matched_pair hd d zero_lt_one ((one_mul ⟪u,u⟫).trans hu)
+    have x : Centered P.left V := hV ▸ P.left_centered
+    have y : Centered P.right U := hU ▸ P.right_centered
+    refine ⟨_,P.left,P.right,x,y,?_,rfl⟩
+    rw [x.wasserstein_eq y,P.primal_dual,P.wSq_eq,hV,hU,hH]
+
+end EuclideanRange.Laws
+
+namespace EuclideanRange.Laws
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [MeasurableSpace E] {μ ν : Measure E} {V U : ℝ}
+
+/-!
+# The sharp interval when only the sum of the variances is prescribed
+-/
+
+variable [FiniteDimensional ℝ E] [BorelSpace E] [CompleteSpace E]
+
+/-- A sharp remainder in the order-two comparison, with no restriction on dimension. -/
+theorem Centered.remainder (x : Centered μ V) (y : Centered ν U) (hp : 0 < V+U) :
+    let w := wassersteinSq μ ν
+    w/4 + w^2/(4*(2*(V+U)-w)) ≤ zeta μ ν := by
+  dsimp
+  rw [x.wasserstein_eq y,x.cost y]
+  have ht := x.cross_nonneg y
+  have hd : 0 < V+U+2*cross μ ν := by positivity
+  have hr := div_pos hp hd
+  refine le_trans (le_of_eq ?_) (x.weighted y hr hr)
+  rw [show 2*(V+U)-(V+U-2*cross μ ν) = V+U+2*cross μ ν by ring]
+  field_simp
+  ring
+
+def sumRange (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [CompleteSpace E] (S w : ℝ) : Set ℝ :=
+  {z | ∃ V U : ℝ, V+U = S ∧ z ∈ couplingRange E V U ((S-w)/2)}
+
+variable {S w : ℝ}
+
+lemma equal_moments (hp : 0 < S) (hw : w ∈ Icc 0 S) :
+    lower (S/2) (S/2) ((S-w)/2) = w/4 + w^2/(4*(2*S-w)) := by
+  unfold lower
+  rw [min_self]
+  rcases hw.1.eq_or_lt with h|h
+  · rw [← h,if_neg (by simp)]
+    simp
+  · rw [if_pos (by linarith : (S-w)/2 < S/2)]
+    have ht : 0 < 2*S-w := by linarith only [hw.2,hp]
+    rw [show S/2*(S/2)-((S-w)/2)^2 = w*(2*S-w)/4 by ring]
+    generalize hd : 2*S-w = D
+    rw [hd] at ht
+    field_simp
+    rw [← hd]
+    ring
+
+theorem sum_range (hd : 2 ≤ Module.finrank ℝ E) (hp : 0 < S) (hw : w ∈ Icc 0 S) :
+    sumRange E S w = Icc (w/4 + w^2/(4*(2*S-w))) (Real.sqrt (w*(2*S-w))/2) := by
+  have upper_eq {V U : ℝ} (he : V+U = S) :
+      upper V U ((S-w)/2) = Real.sqrt (w*(2*S-w))/2 := by
+    rw [upper,he,show S^2 - 4*((S-w)/2)^2 = w*(2*S-w) by ring]
+  ext z
+  constructor
+  · rintro ⟨V,U,hs,μ,ν,x,y,hc,rfl⟩
+    have hr := x.remainder y (by linarith only [hp,hs])
+    have hu := x.universal_upper y
+    have he : wassersteinSq μ ν = w := by linarith only [hs,hc]
+    rw [x.wasserstein_eq y,x.cost y] at hc
+    rw [he,hs] at hr
+    rw [show cross μ ν = (S-w)/2 by linarith only [hc],upper_eq hs] at hu
+    exact ⟨hr,hu⟩
+  · intro hz
+    have hs : S/2+S/2 = S := by ring
+    have hf : Data (S/2) (S/2) ((S-w)/2) := by
+      refine ⟨by linarith,by linarith,by linarith only [hw.2],?_⟩
+      nlinarith only [mul_nonneg hw.1 (sub_nonneg.mpr hw.2),sq_nonneg w]
+    refine ⟨S/2,S/2,hs,?_⟩
+    rw [closed_range hd hf,equal_moments hp hw,upper_eq hs]
+    exact hz
+
+end EuclideanRange.Laws
+
 #print axioms EuclideanRange.test_iff_taylor
 #print axioms EuclideanRange.hinge_admissible
 #print axioms EuclideanRange.Pair.moments
@@ -2229,3 +2545,15 @@ end EuclideanRange.Laws
 #print axioms EuclideanRange.Laws.coupling_range
 #print axioms EuclideanRange.Laws.coupling_prescribed
 #print axioms EuclideanRange.Laws.coupling_atoms
+#print axioms EuclideanRange.Laws.Centered.cross_nonneg
+#print axioms EuclideanRange.Laws.Centered.cross_sq
+#print axioms EuclideanRange.Laws.Data.maximal
+#print axioms EuclideanRange.Laws.Data.zero
+#print axioms EuclideanRange.Laws.cost_data
+#print axioms EuclideanRange.Laws.closed_atoms
+#print axioms EuclideanRange.Laws.closed_prescribed
+#print axioms EuclideanRange.Laws.closed_range
+#print axioms EuclideanRange.Laws.feasible_iff
+#print axioms EuclideanRange.Laws.Centered.remainder
+#print axioms EuclideanRange.Laws.equal_moments
+#print axioms EuclideanRange.Laws.sum_range

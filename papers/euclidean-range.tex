@@ -41,10 +41,12 @@ in Euclidean space}
 Fix the two total variances and the quadratic Wasserstein distance
 of a pair of centered laws in Euclidean space. In dimension at least
 two, the second Zolotarev distance ranges over an explicit closed
-interval. Every value can be realized by two laws with two atoms
-each, even if the first two-point law is prescribed. Thus a second
-dimension both makes the upper endpoint attainable and removes
-the changes in minimum support size that occur on the line.
+interval. For positive variances every value can be realized by
+two laws with two atoms each, even if the first two-point law is
+prescribed. Thus a second dimension makes the upper endpoint
+attainable and removes the changes in minimum support size that
+occur on the line. Prescribing only the sum of the two variances
+and the transport cost gives a sharp remainder in Rio's inequality.
 The proof combines bounds for arbitrary laws with an exact formula
 for a pair of two-point laws. The formula depends on one additional
 scalar determined by the two mass vectors.
@@ -78,11 +80,11 @@ cost are prescribed. Expanding the square shows that $h$ is the
 largest $\E\ip{X}{Y}$ over couplings of $\mu$ and $\nu$.
 Independence and Cauchy--Schwarz give $0\le h\le\sqrt{VU}$.
 
-Throughout the range problem assume
-\begin{equation}\label{eq:interior}
- V,U>0,\qquad 0<h<\sqrt{VU}.
+For the data
+\begin{equation}\label{eq:domain}
+ V,U\ge0,\qquad 0\le h\le\sqrt{VU},
 \end{equation}
-Define
+define
 \begin{equation}\label{eq:bounds}
  L=
  \begin{cases}
@@ -93,23 +95,33 @@ Define
 \end{equation}
 
 \begin{theorem}\label{thm:range}
-Let $d\ge2$ and fix data satisfying \eqref{eq:interior}.
-Among all centered pairs with the data \eqref{eq:data}, the set of
-possible values of $\Z$ is $[L,B]$. Fix any centered two-point law
-$\mu$ of second moment $V$. Every $z\in[L,B]$ still occurs with
-this $\mu$ and a two-point law $\nu$. The construction can be
-carried out in any plane containing the support of $\mu$.
+In dimension $d\ge2$ a triple $(V,U,h)$ occurs in \eqref{eq:data}
+if and only if it satisfies \eqref{eq:domain}. For each such triple,
+the range of $\Z$ is $[L,B]$. Fix any centered first law of
+second moment $V$ supported on at most two points and any plane
+containing its support. Every value occurs with a partner supported
+on at most two points in that plane.
 \end{theorem}
 
-Since each variance is positive, four is the minimum sum of the
-two support sizes at every value. This contrasts with the line,
-where the same $L$ is a minimum and $B$ is a strict supremum
+At $h=0$ the interval reduces to $\{S/2\}$, and at $h=\sqrt{VU}$
+it reduces to $\{|V-U|/2\}$. These descriptions agree if either
+variance vanishes. Each law of positive variance needs at least two
+support points, while a centered law of variance zero is $\delta_0$.
+Thus the minimum sum of support sizes is four whenever both
+variances are positive.
+
+The dimension matters in the interior case
+\begin{equation}\label{eq:interior}
+ 0<h<\sqrt{VU}.
+\end{equation}
+On the line the same $L$ is a minimum and $B$ is a strict supremum
 \cite[Theorem~1.3]{Yline}. In dimension one the range is $[L,B)$
 and the minimum sum is four at $L$, five on $(L,T)$ and six on
 $[T,B)$, where $T=S/2-h^2/\max(V,U)$
 \cite[Theorem~1.1]{Yrange}.
 
 \subsection*{Relation to earlier comparisons}
+Rio \cite[Theorem~3.1]{Rio} proved the lower comparison on the line.
 Bo{\l}botowski and Bouchitt\'e
 \cite[Theorems~3.1 and~4.1]{BB} proved the sharp inequalities
 \[
@@ -118,14 +130,30 @@ Bo{\l}botowski and Bouchitt\'e
 in Euclidean space. Fixing the transport cost in addition to the
 two variances leads to the upper bound
 $B=\tfrac12\sqrt{S+2h}\,\wt$, which is strictly smaller than the
-right-hand side under \eqref{eq:interior}. The lower endpoint also
-has a useful expression in terms of $m=\min(V,U)$ and $M=\max(V,U)$,
+right-hand side under \eqref{eq:interior}. For $h<\sqrt{VU}$ the
+lower endpoint can be written in terms of $m=\min(V,U)$ and
+$M=\max(V,U)$ as
 \[
  L=\frac{M-m}{2}+\frac{M(m-h)_+^2}{VU-h^2},
  \qquad x_+=\max\{x,0\}.
 \]
 Thus the lower bound $|V-U|/2$ is sharp exactly when $h\ge m$.
 
+The sharp bound at fixed variance sum takes a simpler form.
+\begin{corollary}\label{cor:sum}
+Let $S>0$ and $0\le w\le S$. For centered laws in any dimension
+with $V+U=S$ and $\wt^2=w$,
+\begin{equation}\label{eq:sum}
+ \frac{w}{4}+\frac{w^2}{4(2S-w)}
+ \ \le\ \Z\ \le\ \frac12\sqrt{w(2S-w)}.
+\end{equation}
+In dimension at least two the full closed interval occurs already
+at $V=U=S/2$.
+\end{corollary}
+Thus the term following $w/4$ is the largest additive remainder
+depending only on $S$ and $w$ that works in all dimensions.
+
+\subsection*{Method}
 The three-variable transport representation of $\Z$ originates in
 the Hessian duality of Bo{\l}botowski and Bouchitt\'e \cite{BBH},
 see also \cite[Theorem~2.3]{BB}. Below, one such triple gives an
@@ -138,8 +166,8 @@ Gu\'erin \cite[abstract]{Guerin}.
 \section{Bounds for arbitrary laws}\label{sec:bounds}
 
 \begin{proposition}\label{prop:bounds}
-For $d\ge1$ every pair satisfying \eqref{eq:data} and
-\eqref{eq:interior} obeys $L\le\Z(\mu,\nu)\le B$.
+For centered $\mu,\nu$ as in \eqref{eq:data} and every $d\ge1$,
+$L\le\Z(\mu,\nu)\le B$.
 \end{proposition}
 
 \subsection{An estimate at a scaled midpoint}
@@ -159,8 +187,9 @@ Integrating against an optimal coupling yields
 \[
  \Delt{f}\le\frac14\big(\rho(S+2h)+(S-2h)/\rho\big).
 \]
-The choice $\rho=\sqrt{(S-2h)/(S+2h)}$ gives $B$.
-Applying the same estimate to $-f$ proves the upper bound.
+If $2h<S$, take $\rho=\sqrt{(S-2h)/(S+2h)}$ to obtain $B$.
+If $2h=S$, let $\rho\downarrow0$. Applying the same estimate
+to $-f$ proves the upper bound.
 
 \subsection{A test from two potentials}
 Kantorovich duality for the continuous nonnegative cost
@@ -369,7 +398,21 @@ gives the second branch.
 
 \begin{proof}[Proof of Theorem~\ref{thm:range}]
 Proposition~\ref{prop:bounds} gives the required inclusion in
-$[L,B]$. For a pair as in \eqref{eq:laws}, Cauchy--Schwarz gives
+$[L,B]$. Necessity of \eqref{eq:domain} follows from the
+coupling interpretation of $h$. If either variance vanishes, take
+the corresponding law to be $\delta_0$ and the other law to be
+a centered law of the required second moment on at most two
+points in the given plane, respecting the prescribed first law. The only possible $h$ is zero and $L=B=S/2$.
+
+Suppose $V,U>0$. Fix the representation of $\mu$ in
+\eqref{eq:laws} and a unit vector $e\perp u$ in the specified
+plane. At $h=0$ or $h=\sqrt{VU}$ choose $b=1/a$ and
+$v=\sqrt{U/b}\,e$ or $v=\sqrt{U/b}\,u/\norm{u}$, respectively.
+Theorem~\ref{thm:binary} gives the prescribed $h$, and $L=B$
+determines the distance.
+
+Now assume \eqref{eq:interior}. For a pair as in \eqref{eq:laws},
+Cauchy--Schwarz gives
 \begin{equation}\label{eq:k}
  1\le K\le K_{\max}:=\frac{VU}{h^2}.
 \end{equation}
@@ -385,9 +428,7 @@ When $h\le\min(V,U)$ the first branch at $K_{\max}$ gives
 $(S-2h)VU/(VU-h^2)-S/2$. Otherwise the second gives
 $\sqrt{S^2-4VU}/2$. The expressions agree at $h=\min(V,U)$.
 
-Fix the representation of $\mu$ in \eqref{eq:laws}. Choose a
-unit vector $e\perp u$ in the specified plane. For any $K$ in
-\eqref{eq:k}, set
+For each $K$ in \eqref{eq:k}, set
 \begin{equation}\label{eq:direction}
  b=K/a,\qquad
  v=\frac{h}{\norm{u}^2}u+
@@ -413,7 +454,8 @@ means $K=1$, and equality in Cauchy--Schwarz means
 $Kh^2=VU$. These are precisely the two endpoints of \eqref{eq:k}.
 \end{proof}
 
-For a prescribed $z$, the parameter in \eqref{eq:direction} can
+For a prescribed $z$ under \eqref{eq:interior}, the parameter in
+\eqref{eq:direction} can
 be found without a search. Solving the two branches gives
 \[
  K=
@@ -424,6 +466,20 @@ be found without a search. Solving the two branches gives
 \]
 The second denominator is positive wherever this branch applies,
 since $2z+4h-S=2(S-2h)/(K-1)$ there.
+
+\begin{proof}[Proof of Corollary~\ref{cor:sum}]
+Take $r=s=S/(S+2h)$ in \eqref{eq:rs}. The right-hand side is
+\[
+ \frac{S^2}{S+2h}-\frac S2
+ =\frac{Sw}{2(2S-w)}
+ =\frac w4+\frac{w^2}{4(2S-w)} .
+\]
+The upper bound is $B$ written in terms of $w$. At $V=U=S/2$
+the full range $0\le w\le S$ is feasible in dimension at least two,
+and $L$ equals the displayed lower bound by \eqref{eq:bounds},
+including at $w=0$. Theorem~\ref{thm:range} proves attainment of
+every value in \eqref{eq:sum}.
+\end{proof}
 
 \subsection*{A planar example}
 Take $V=U=\wt^2=1$, so $h=1/2$. Keep $\mu$ uniform on
@@ -454,21 +510,44 @@ $1$   & $(1/2,\sqrt3/2)$      & $\sqrt3/2$ & $4$ & unattainable\\
 \end{tabular}
 \end{center}
 
+\newpage
 \section*{Formal verification}
 
 The accompanying \href{https://github.com/mathinfty/euclidean-zolotarev/blob/main/lean/EuclideanRange.lean}%
 {Lean 4 source} uses the namespace \lean{EuclideanRange}.
 The two-point calculation takes place in a real Hilbert space.
-The general measure statements use a finite-dimensional real
-inner product space with its Borel sets.
-The file defines the squared Wasserstein distance as the infimum
-of the quadratic cost over Borel probability couplings. It proves
-attainment and the dual formula \eqref{eq:dual} in this setting.
-The proof uses the Riesz extension theorem and the
-Riesz--Markov--Kakutani representation theorem. A cutoff argument
-using the two second moments identifies both marginals and the cost.
-For two-point laws the file also computes the minimum directly
-over all coupling matrices.
+For Borel laws on a finite-dimensional real inner product space,
+the file proves attainment and duality for the quadratic transport
+problem. The following outline explains this part of the formalization.
+
+Write $H$ for the infimum in \eqref{eq:dual} and
+$J(a,b)=\int a\dd\mu+\int b\dd\nu$. In $C_c(\R^{2d})\times\R$ take
+the cone of pairs $(g,c)$ for which there are integrable potentials
+$a,b$ and $t\ge0$ with
+\[
+ t\ip{x}{y}\le a(x)+b(y)+g(x,y),\qquad J(a,b)\le c+tH.
+\]
+For $g=0$ these conditions imply $c\ge0$, by the definition of $H$
+if $t>0$ and by integration if $t=0$. Adding a sufficiently large
+constant in the second coordinate puts any pair in the cone.
+The Riesz extension theorem therefore extends $(0,c)\mapsto c$ to a
+linear functional $\Lambda(g)+c$ nonnegative on the cone.
+In particular $\Lambda$ is positive, and testing $g=-f$ gives
+\[
+ f(x,y)\le a(x)+b(y)-t\ip{x}{y}
+ \quad\Longrightarrow\quad \Lambda(f)\le J(a,b)-tH .
+\]
+By Riesz--Markov--Kakutani, $\Lambda$ is integration against a
+measure $\gamma$. Compact cutoffs between zero and one give
+$\gamma(\R^{2d})\le1$. The implication extends to continuous
+$\gamma$-integrable $f\ge-M$ with $M\ge0$. Indeed, multiplying
+$f$ by such a cutoff equal to one on the ball of radius $R$
+increases it by at most $M(\norm{x}^2+\norm{y}^2)/R^2$.
+Add this error to the potentials and pass to the limit by dominated
+convergence. Testing both signs of bounded continuous functions
+of one coordinate identifies the marginals. Taking $f=\norm{x-y}^2$
+and $t=2$ gives cost at most $S-2H$. The reverse bound follows
+by integrating the dual constraint against any coupling.
 
 \begin{center}
 \renewcommand{\arraystretch}{1.11}
@@ -483,8 +562,9 @@ Theorem~\ref{thm:binary} & \lean{Pair.binary_formula}, \lean{Pair.orthogonal}\\
 Atomic transport & \lean{Pair.transport}, \lean{Pair.primal_dual}\\
 Corollary~\ref{cor:binary} & \lean{Pair.endpoint_upper}, \lean{Pair.endpoint_lower}\\
 Duality and attainment & \lean{Laws.Centered.minimum}\\
-Two-point realization & \lean{Laws.coupling_atoms}\\
-Theorem~\ref{thm:range} & \lean{Laws.coupling_prescribed}, \lean{Laws.coupling_range}\\
+Feasible data and realization & \lean{Laws.feasible_iff}, \lean{Laws.closed_atoms}\\
+Theorem~\ref{thm:range} & \lean{Laws.closed_prescribed}, \lean{Laws.closed_range}\\
+Corollary~\ref{cor:sum} & \lean{Laws.Centered.remainder}, \lean{Laws.sum_range}\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -508,6 +588,12 @@ Numbering follows \href{https://arxiv.org/abs/2511.00232v1}{arXiv:2511.00232v1}.
 J.~Gu\'erin, \emph{Sharp comparisons between quadratic Wasserstein,
 sliced Wasserstein and second-order dual distances}, preprint (2026).
 \href{https://hal.science/hal-05891812v1}{HAL hal-05891812v1}.
+
+\bibitem{Rio}
+E.~Rio, \emph{Upper bounds for minimal distances in the central limit
+theorem}, Ann. Inst. Henri Poincar\'e Probab. Stat.
+\textbf{45} (2009), 802--817.
+\href{https://doi.org/10.1214/08-AIHP187}{doi:10.1214/08-AIHP187}.
 
 \bibitem{Villani}
 C.~Villani, \emph{Optimal Transport: Old and New},

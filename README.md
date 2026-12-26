@@ -6,7 +6,18 @@
 
 Let $E$ be a finite-dimensional real inner product space. For centered laws $\mu,\nu$ with finite second moments, let $\zeta_2$ be the supremum of $|\int f\,d\mu-\int f\,d\nu|$ over differentiable real functions on $E$ whose gradient is $1$-Lipschitz.
 
-**Main result.** In dimension at least two, prescribe both second moments $V,U$ and the squared Wasserstein distance $W_2^2=V+U-2h$, with $0<h<\sqrt{VU}$. The range of $\zeta_2$ over all centered Borel probability measures is exactly the closed interval $[L,B]$ given below. Any prescribed centered two-point first law of the correct second moment admits a two-point partner for every value in this interval.
+**Main result.** In dimension at least two, prescribe both second moments $V,U$ and the squared Wasserstein distance $W_2^2=V+U-2h$. These data are feasible exactly when $V,U\ge0$ and $0\le h\le\sqrt{VU}$. The range of $\zeta_2$ over all centered Borel probability measures is then exactly the closed interval $[L,B]$ given below. Every value occurs even when the first law is prescribed and supported on at most two points. The partner can also be supported on at most two points.
+
+At $h=0$ the interval reduces to $\{(V+U)/2\}$. At $h=\sqrt{VU}$ it reduces to $\{|V-U|/2\}$. The two expressions agree if either variance is zero, when the law on that side must be concentrated at the origin.
+
+**A sharp remainder.** If only the variance sum $S=V+U>0$ and the cost $w=W_2^2$ are fixed, then in every dimension
+
+$$
+\frac{w}{4}+\frac{w^2}{4(2S-w)}
+\ \le\ \zeta_2(\mu,\nu)\ \le\ \frac{\sqrt{w(2S-w)}}{2}.
+$$
+
+For every $0\le w\le S$, the entire interval is realized in the plane at $V=U=S/2$. Thus the additive remainder in the lower bound is optimal for these two data.
 
 ## A closed formula for two-point laws
 
@@ -31,7 +42,7 @@ $$
 
 For $h=0$ the distance is $S/2$. The nonzero-cost formula includes $K=1$, which always falls in the second branch.
 
-## Range for a fixed first law
+## Range for a fixed first law in the interior case
 
 Suppose $E$ is Euclidean of dimension at least two and $0<h<\sqrt{VU}$. Fix any centered two-point first law of second moment $V$. Prescribe $U$ and $W_2^2=S-2h$ for the pair. As the two-point partner varies, the range of $\zeta_2$ is precisely the closed interval $[L,B]$, where
 
@@ -70,23 +81,27 @@ The one-dimensional support problem is treated separately in [The range of the s
 
 In finite dimensions, $V$ and $U$ are the traces of the two covariance matrices. The proof uses a scaled midpoint estimate for the upper bound and a quadratic envelope of a convex function for the lower bound. It then realizes every intermediate value and both endpoints by atomic measures.
 
-The [squared Wasserstein cost](lean/EuclideanRange.lean#L1995) is the infimum of the integral of the squared distance over all probability measures on the product with the two specified marginals. The file proves that this infimum is attained and equals the [dual value](lean/EuclideanRange.lean#L1228). It then states the range theorem with the coupling definition.
+The [squared Wasserstein cost](lean/EuclideanRange.lean#L2080) is the infimum of the integral of the squared distance over all [probability measures on the product](lean/EuclideanRange.lean#L2072) with the two specified marginals. The file proves that this infimum is attained and equals the [dual value](lean/EuclideanRange.lean#L1228). It then states the range theorem with the coupling definition.
 
 The proof of quadratic Kantorovich duality for this setting uses the Riesz extension theorem on a cone of compactly supported continuous functions with an extra real coordinate. Riesz–Markov–Kakutani representation gives a measure. A cutoff argument recovers the two marginals and the transport cost. For the classical theorem see [Villani, *Optimal Transport: Old and New*, Theorem 5.10(i)](https://doi.org/10.1007/978-3-540-71050-9).
 
 | Step | Lean proof |
 | --- | --- |
 | Construction of a smooth test | [`separation`](lean/EuclideanRange.lean#L1097) |
-| Upper and lower bounds | [`universal_upper`](lean/EuclideanRange.lean#L1385), [`universal_lower`](lean/EuclideanRange.lean#L1442) |
-| Equality of the atomic primal and dual costs | [`primal_dual`](lean/EuclideanRange.lean#L1631) |
-| Construction of a two-point partner | [`realize_atoms`](lean/EuclideanRange.lean#L1670) |
-| Range with fixed first law, dual formulation | [`prescribed_first`](lean/EuclideanRange.lean#L1694) |
-| Range over all centered laws, dual formulation | [`full_range`](lean/EuclideanRange.lean#L1705) |
-| Positive linear functional and cutoff estimate | [`extend`](lean/EuclideanRange.lean#L1807), [`bound`](lean/EuclideanRange.lean#L1933) |
-| Marginals and weak duality | [`marginals`](lean/EuclideanRange.lean#L2040), [`dual_le`](lean/EuclideanRange.lean#L2090) |
-| Existence and value of the minimum | [`minimum`](lean/EuclideanRange.lean#L2125), [`wasserstein_eq`](lean/EuclideanRange.lean#L2145) |
-| Range over centered laws, coupling formulation | [`coupling_range`](lean/EuclideanRange.lean#L2157) |
-| Prescribed first law and two-point construction | [`coupling_prescribed`](lean/EuclideanRange.lean#L2168), [`coupling_atoms`](lean/EuclideanRange.lean#L2182) |
+| Upper and lower bounds | [`universal_upper`](lean/EuclideanRange.lean#L1452), [`universal_lower`](lean/EuclideanRange.lean#L1514) |
+| Equality of the atomic primal and dual costs | [`primal_dual`](lean/EuclideanRange.lean#L1708) |
+| Construction of a two-point partner | [`realize_atoms`](lean/EuclideanRange.lean#L1747) |
+| Range with fixed first law, dual formulation | [`prescribed_first`](lean/EuclideanRange.lean#L1771) |
+| Range over all centered laws, dual formulation | [`full_range`](lean/EuclideanRange.lean#L1782) |
+| Positive linear functional and cutoff estimate | [`extend`](lean/EuclideanRange.lean#L1884), [`bound`](lean/EuclideanRange.lean#L2010) |
+| Marginals and weak duality | [`marginals`](lean/EuclideanRange.lean#L2117), [`dual_le`](lean/EuclideanRange.lean#L2167) |
+| Existence and value of the minimum | [`minimum`](lean/EuclideanRange.lean#L2202), [`wasserstein_eq`](lean/EuclideanRange.lean#L2222) |
+| Interior range, coupling formulation | [`coupling_range`](lean/EuclideanRange.lean#L2234) |
+| Prescribed law and construction in the interior | [`coupling_prescribed`](lean/EuclideanRange.lean#L2245), [`coupling_atoms`](lean/EuclideanRange.lean#L2259) |
+| Boundary values | [`zero`](lean/EuclideanRange.lean#L2303), [`maximal`](lean/EuclideanRange.lean#L2292) |
+| All feasible triples and the full interval | [`feasible_iff`](lean/EuclideanRange.lean#L2421), [`closed_range`](lean/EuclideanRange.lean#L2408) |
+| Fixed first law, including degenerate cases | [`closed_prescribed`](lean/EuclideanRange.lean#L2394), [`closed_atoms`](lean/EuclideanRange.lean#L2377) |
+| Sharp remainder and range at fixed variance sum | [`remainder`](lean/EuclideanRange.lean#L2448), [`sum_range`](lean/EuclideanRange.lean#L2483) |
 
 ## Verification
 
