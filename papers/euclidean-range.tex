@@ -1,0 +1,530 @@
+\documentclass[11pt,reqno]{amsart}
+\newcommand{\DoNotLoadEpstopdf}{}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{mathtools,amssymb,booktabs,array}
+\usepackage[a4paper,textwidth=154mm,textheight=239mm,centering,headsep=14pt]{geometry}
+\usepackage[final,protrusion=true,expansion=false]{microtype}
+\usepackage[hidelinks,pdfencoding=auto,unicode]{hyperref}
+\hypersetup{
+  pdftitle={The range of the second Zolotarev distance in Euclidean space},
+  pdfauthor={Zhijun Yin},
+  pdfsubject={Probability metrics and optimal transport in Euclidean space},
+  pdfkeywords={Zolotarev distance, Wasserstein distance, two-point laws, moment constraints}}
+\allowdisplaybreaks[1]
+\raggedbottom
+\setlength{\emergencystretch}{1.6em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\Z}{\zeta_2}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\lean}[1]{{\small\ttfamily\detokenize{#1}}}
+\DeclareMathOperator{\Lip}{Lip}
+
+\newcommand{\Delt}[1]{\Delta_{\mu,\nu}#1}
+\newcommand{\wt}{W_2}
+\title[The second Zolotarev distance in Euclidean space]{The range of the second Zolotarev distance\\
+in Euclidean space}
+\author{Zhijun Yin}
+\date{December 26, 2026}
+\subjclass[2020]{Primary 60E15. Secondary 49Q22, 60E05}
+\keywords{Zolotarev distance, Wasserstein distance, two-point laws, moment constraints}
+
+\begin{document}
+\begin{abstract}
+Fix the two total variances and the quadratic Wasserstein distance
+of a pair of centered laws in Euclidean space. In dimension at least
+two, the second Zolotarev distance ranges over an explicit closed
+interval. Every value can be realized by two laws with two atoms
+each, even if the first two-point law is prescribed. Thus a second
+dimension both makes the upper endpoint attainable and removes
+the changes in minimum support size that occur on the line.
+The proof combines bounds for arbitrary laws with an exact formula
+for a pair of two-point laws. The formula depends on one additional
+scalar determined by the two mass vectors.
+\end{abstract}
+\maketitle
+
+\section{The range at fixed transport cost}
+
+Let $\mu$ and $\nu$ be centered Borel probability measures on $\R^d$
+with finite second moments. Define their second Zolotarev distance by
+\[
+ \Delt{f}=\int f\dd\mu-\int f\dd\nu,\qquad
+ \Z(\mu,\nu)=\sup_{\Lip(\nabla f)\le1}|\Delt{f}|,
+\]
+where $f$ ranges over real $C^1$ functions on $\R^d$. The integrals
+exist by Taylor's inequality. Since $\Delt{f}$ is unchanged by adding
+an affine function, one can impose $f(0)=0$ and $\nabla f(0)=0$.
+The quadratic Wasserstein distance is given by
+\[
+ \wt^2(\mu,\nu)=\inf_{\pi\in\Pi(\mu,\nu)}
+ \int\norm{x-y}^2\dd\pi(x,y),
+\]
+where $\Pi(\mu,\nu)$ denotes the couplings of $\mu$ and $\nu$.
+Write
+\begin{equation}\label{eq:data}
+ V=\int\norm{x}^2\dd\mu,\quad U=\int\norm{y}^2\dd\nu,\quad
+ S=V+U,\quad h=\frac{S-\wt^2(\mu,\nu)}2 .
+\end{equation}
+Only the traces $V,U$ of the covariance matrices and the transport
+cost are prescribed. Expanding the square shows that $h$ is the
+largest $\E\ip{X}{Y}$ over couplings of $\mu$ and $\nu$.
+Independence and Cauchy--Schwarz give $0\le h\le\sqrt{VU}$.
+
+Throughout the range problem assume
+\begin{equation}\label{eq:interior}
+ V,U>0,\qquad 0<h<\sqrt{VU}.
+\end{equation}
+Define
+\begin{equation}\label{eq:bounds}
+ L=
+ \begin{cases}
+ \displaystyle\frac{(S-2h)VU}{VU-h^2}-\frac S2,& h<\min(V,U),\\[5pt]
+ \displaystyle\frac{|V-U|}{2},& h\ge\min(V,U),
+ \end{cases}
+ \qquad B=\frac12\sqrt{S^2-4h^2}.
+\end{equation}
+
+\begin{theorem}\label{thm:range}
+Let $d\ge2$ and fix data satisfying \eqref{eq:interior}.
+Among all centered pairs with the data \eqref{eq:data}, the set of
+possible values of $\Z$ is $[L,B]$. Fix any centered two-point law
+$\mu$ of second moment $V$. Every $z\in[L,B]$ still occurs with
+this $\mu$ and a two-point law $\nu$. The construction can be
+carried out in any plane containing the support of $\mu$.
+\end{theorem}
+
+Since each variance is positive, four is the minimum sum of the
+two support sizes at every value. This contrasts with the line,
+where the same $L$ is a minimum and $B$ is a strict supremum
+\cite[Theorem~1.3]{Yline}. In dimension one the range is $[L,B)$
+and the minimum sum is four at $L$, five on $(L,T)$ and six on
+$[T,B)$, where $T=S/2-h^2/\max(V,U)$
+\cite[Theorem~1.1]{Yrange}.
+
+\subsection*{Relation to earlier comparisons}
+Bo{\l}botowski and Bouchitt\'e
+\cite[Theorems~3.1 and~4.1]{BB} proved the sharp inequalities
+\[
+ \tfrac14\wt^2\le\Z\le\tfrac12(\sqrt V+\sqrt U)\wt
+\]
+in Euclidean space. Fixing the transport cost in addition to the
+two variances leads to the upper bound
+$B=\tfrac12\sqrt{S+2h}\,\wt$, which is strictly smaller than the
+right-hand side under \eqref{eq:interior}. The lower endpoint also
+has a useful expression in terms of $m=\min(V,U)$ and $M=\max(V,U)$,
+\[
+ L=\frac{M-m}{2}+\frac{M(m-h)_+^2}{VU-h^2},
+ \qquad x_+=\max\{x,0\}.
+\]
+Thus the lower bound $|V-U|/2$ is sharp exactly when $h\ge m$.
+
+The three-variable transport representation of $\Z$ originates in
+the Hessian duality of Bo{\l}botowski and Bouchitt\'e \cite{BBH},
+see also \cite[Theorem~2.3]{BB}. Below, one such triple gives an
+upper estimate for two-point laws. An explicit test function certifies
+optimality. For general laws the lower estimate uses a quadratic
+envelope. A related use of Hopf--Lax interpolation between transport
+potentials for a $C_b^{1,1}$ dual norm is described by
+Gu\'erin \cite[abstract]{Guerin}.
+
+\section{Bounds for arbitrary laws}\label{sec:bounds}
+
+\begin{proposition}\label{prop:bounds}
+For $d\ge1$ every pair satisfying \eqref{eq:data} and
+\eqref{eq:interior} obeys $L\le\Z(\mu,\nu)\le B$.
+\end{proposition}
+
+\subsection{An estimate at a scaled midpoint}
+Normalize an admissible $f$ by $\nabla f(0)=0$. Take $0<\rho\le1$
+and put $w=(1-\rho)(x+y)/2$. Taylor's inequalities at $w$ give
+\begin{align*}
+ f(x)-f(y)
+ &\le\ip{\nabla f(w)}{x-y}
+       +\tfrac12\big(\norm{x-w}^2+\norm{y-w}^2\big)\\
+ &\le\frac{1-\rho}{2}\norm{x+y}\,\norm{x-y}
+       +\frac{\rho^2\norm{x+y}^2+\norm{x-y}^2}{4}\\
+ &\le\frac{\rho^2\norm{x+y}^2+\norm{x-y}^2}{4\rho}.
+\end{align*}
+The second line uses $\norm{\nabla f(w)}\le\norm{w}$, and the
+last uses $(\rho\norm{x+y}-\norm{x-y})^2\ge0$.
+Integrating against an optimal coupling yields
+\[
+ \Delt{f}\le\frac14\big(\rho(S+2h)+(S-2h)/\rho\big).
+\]
+The choice $\rho=\sqrt{(S-2h)/(S+2h)}$ gives $B$.
+Applying the same estimate to $-f$ proves the upper bound.
+
+\subsection{A test from two potentials}
+Kantorovich duality for the continuous nonnegative cost
+$\norm{x-y}^2$ on Euclidean space
+\cite[Theorem~5.10(i)]{Villani} gives
+\begin{equation}\label{eq:dual}
+ h=\inf_{a,b}\left(\int a\dd\mu+\int b\dd\nu\right),
+ \qquad a(x)+b(y)\ge\ip{x}{y}\quad\text{for all } x,y.
+\end{equation}
+Here $a,b$ are real-valued and integrable for their respective laws.
+Indeed, the potentials for the squared cost are
+$\norm{x}^2-2a(x)$ and $\norm{y}^2-2b(y)$, and the product coupling
+has finite cost. It suffices to take the infimum, without assuming
+an optimal pair of real-valued potentials exists everywhere.
+
+\begin{lemma}\label{lem:sep}
+For any feasible $a,b$ in \eqref{eq:dual} and $r,s>0$, there
+is a function $f$ with $\Lip(\nabla f)\le1$ such that
+\begin{align}
+ f(x)&\ge(2r-r^2-\tfrac12)\norm{x}^2-2rs\,a(x),\label{eq:sepx}\\
+ f(y)&\le(\tfrac12-2s+s^2)\norm{y}^2+2rs\,b(y).\label{eq:sepy}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Set
+\[
+ F(w)=\sup_y\big(2s\ip{w}{y}-2rs\,b(y)\big),\qquad
+ m(z)=\min_w\big(\norm{z-w}^2+F(w)\big).
+\]
+The bounds $-2rs\,b(0)\le F(rx)\le2rs\,a(x)$ show that $F$ is
+finite everywhere. As a supremum of affine functions it is convex
+and lower semicontinuous. Coercivity and strict convexity give
+a unique minimizer $p=p(z)$ in the definition of $m$.
+Comparing $p$ with $(1-t)p+tv$ and letting $t\downarrow0$ yields
+\begin{equation}\label{eq:prox}
+ F(v)\ge F(p)+2\ip{z-p}{v-p}.
+\end{equation}
+Using \eqref{eq:prox} twice, with $p'=p(z')$, gives
+$\norm{p'-p}^2\le\ip{p'-p}{z'-z}$.
+Also, using \eqref{eq:prox} with $v=p'$ for the lower estimate and
+testing $m(z')$ at $p$ for the upper one,
+\[
+ 0\le m(z')-m(z)-2\ip{z-p}{z'-z}\le\norm{z'-z}^2 .
+\]
+Consequently $f(z)=\norm{z}^2/2-m(z)$ has gradient $2p(z)-z$,
+which is $1$-Lipschitz since $\norm{2(p'-p)-(z'-z)}^2\le\norm{z'-z}^2$.
+
+Taking $w=rx$ in $m(x)$ proves \eqref{eq:sepx}.
+For the other side,
+\[
+ \norm{y-w}^2+F(w)\ge
+ \norm{w-(1-s)y}^2+(2s-s^2)\norm{y}^2-2rs\,b(y).
+\]
+Minimizing over $w$ gives \eqref{eq:sepy}.
+\end{proof}
+
+\begin{proof}[Completion of the proof of Proposition~\ref{prop:bounds}]
+Integrating \eqref{eq:sepx} and \eqref{eq:sepy}, then taking a
+minimizing sequence in \eqref{eq:dual}, gives
+\begin{equation}\label{eq:rs}
+ \Z\ge(2r-r^2)V+(2s-s^2)U-2rs\,h-S/2 .
+\end{equation}
+For $h<\min(V,U)$ the strictly concave quadratic on the right
+has a critical point in the positive quadrant at
+\[
+ r=\frac{U(V-h)}{VU-h^2},\qquad
+ s=\frac{V(U-h)}{VU-h^2}.
+\]
+Substitution gives $L$. If $h\ge\min(V,U)$ the admissible function
+$x\mapsto\norm{x}^2/2$ gives $|V-U|/2$ after taking the absolute
+value. This completes both bounds.
+\end{proof}
+
+\section{Two-point laws}\label{sec:atomic}
+
+Every pair of centered two-point laws can be written
+\begin{equation}\label{eq:laws}
+ \mu=\frac{a\delta_{-u}+\delta_{au}}{1+a},\qquad
+ \nu=\frac{\delta_{-bv}+b\delta_v}{1+b},
+ \qquad a,b>0,\quad u,v\ne0.
+\end{equation}
+Indeed, the two atoms of each law lie on opposite sides of the
+origin on a line. Order the atoms to make
+$\ip{u}{v}\ge0$ and $K=ab\ge1$. Reversing the order of one pair
+changes the sign of a nonzero inner product. Reversing both then
+replaces $K$ by $1/K$ and preserves the sign.
+For these labels $V=a\norm{u}^2$ and $U=b\norm{v}^2$.
+
+\begin{theorem}\label{thm:binary}
+For \eqref{eq:laws} with the indicated ordering, $h=\ip{u}{v}$.
+If $0<2h<S$, then $\Z(\mu,\nu)=\Phi(K)$, where
+\begin{equation}\label{eq:value}
+ \Phi(K)=
+ \begin{cases}
+ \displaystyle\frac{K(S-2h)}{K-1}-\frac S2,& S\le(K+1)h,\\[6pt]
+ \displaystyle\frac12\sqrt{S^2-4Kh^2},& S>(K+1)h .
+ \end{cases}
+\end{equation}
+For $h=0$ one has $\Z=S/2$. For $2h=S$ the laws agree.
+\end{theorem}
+
+\subsection{Two couplings}
+Let $X,Y$ be scalars with values $-1,a$ and $-b,1$, respectively,
+so that $Xu\sim\mu$ and $Yv\sim\nu$. In these orders their joint
+mass matrix is
+\begin{equation}\label{eq:matrix}
+ \frac{1}{(1+a)(1+b)}
+ \begin{pmatrix}
+ a+t&K-t\\
+ 1-t&b+t
+ \end{pmatrix},\qquad t=\E[XY].
+\end{equation}
+The margins leave one entry free, and direct summation verifies
+the formula for $t$. Nonnegativity gives $t\le1$ and every
+$t\in[0,1]$ is feasible. Thus $t=1$ maximizes
+$\E\ip{Xu}{Yv}=t\ip{u}{v}$, proving the assertion about $h$.
+In particular $2h=S$ means $\wt=0$.
+
+For the estimate of $\Z$, the useful coupling can have $t<1$.
+Take $0\le t\le1$ with $t^2<K$. Put $r=t/a$, $s=t/b$ and solve
+\begin{equation}\label{eq:ad}
+ u=A+rD,\qquad v=D+sA,\qquad
+ A=\frac{Ku-btv}{K-t^2},\quad D=\frac{Kv-atu}{K-t^2}.
+\end{equation}
+The conditional means in \eqref{eq:matrix} are
+$\E[Y\mid X]=rX$ and $\E[X\mid Y]=sY$. Thus $Z=XA+YD$ satisfies
+\[
+ \E[Z\mid X]=Xu,\qquad \E[Z\mid Y]=Yv .
+\]
+Taylor expansion at $Xu$ and $Yv$ makes the linear terms vanish
+in expectation. For every admissible $f$ this gives
+\begin{align}
+ |\Delt{f}|&\le\tfrac12\E\big(\norm{Z-Xu}^2+\norm{Z-Yv}^2\big)
+ \notag\\
+ &=\tfrac12\big((a-st)\norm{A}^2+(b-rt)\norm{D}^2\big)=:q(t).
+ \label{eq:q}
+\end{align}
+For example, $Z-Xu=(Y-rX)D$ and $\E(Y-rX)^2=b-rt$.
+The same two conditional means give $q(t)+S/2=\E\norm{Z}^2$.
+Using \eqref{eq:ad} to expand this expression and $\ip{A}{D}$
+yields
+\begin{align}
+ q(t)+S/2&=\frac{K(S-2th)}{K-t^2},\label{eq:score}\\
+ (K-t^2)^2\ip{A}{D}&=K\big((K+t^2)h-St\big).\label{eq:contact}
+\end{align}
+
+\subsection{An attaining function}
+
+\begin{lemma}\label{lem:contact}
+If $\ip{A}{D}\ge0$ and $(1-t)\ip{A}{D}=0$, then $\Z=q(t)$.
+\end{lemma}
+
+\begin{proof}
+Set $c=\ip{A}{D}-\norm{A}^2$ and
+\begin{equation}\label{eq:hinge}
+ f(x)=\frac{(\ip{A}{x}-c)_+^2}{\norm{A}^2}-\frac12\norm{x}^2,
+\end{equation}
+where the fraction is taken to be zero if $A=0$.
+For $A\ne0$, decompose $x=\xi e+w$ with $e=A/\norm{A}$ and
+$w\perp e$. The normal component of $\nabla f$ is
+$2(\xi-c/\norm{A})_+-\xi$, a continuous function of slopes
+$-1$ and $1$, and the tangential component is $-w$.
+Hence $\Lip(\nabla f)\le1$ in all cases.
+
+By \eqref{eq:ad} and the two assumptions of the lemma,
+\[
+\begin{array}{c|cccc}
+ x & -u & au & -bv & v\\ \hline
+ (\ip{A}{x}-c)_+ & 0 & (1+a)\norm{A}^2 &
+ (1-t)\norm{A}^2 & (1+s)\norm{A}^2 .
+\end{array}
+\]
+For instance, the expression before taking the positive part
+at $-bv$ is $(1-t)\norm{A}^2-(1+b)\ip{A}{D}$. It is nonpositive
+if $t=1$ and equals $(1-t)\norm{A}^2$ otherwise.
+Inserting these values in \eqref{eq:hinge} and averaging gives
+\[
+ \Delt{f}=(a-st)\norm{A}^2+(U-V)/2=q(t),
+\]
+where the last equality follows from \eqref{eq:ad} and
+\[
+ V-U=(a-st)\norm{A}^2-(b-rt)\norm{D}^2.
+\]
+Together with \eqref{eq:q} this proves the lemma.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:binary}]
+The transport assertion has already been shown. For $h=0$ take
+$t=0$ in Lemma~\ref{lem:contact}. Now assume $0<2h<S$.
+If $S\le(K+1)h$, then $K>1$, so $t=1$ is allowed.
+Equation~\eqref{eq:contact} gives $\ip{A}{D}\ge0$ and
+\eqref{eq:score} gives the first branch of \eqref{eq:value}.
+
+If $S>(K+1)h$, the polynomial $h(K+t^2)-St$ is positive at
+zero and negative at one. Its smaller root is
+\[
+ t=\frac{S-\sqrt{S^2-4Kh^2}}{2h}\in(0,1).
+\]
+Now $\ip{A}{D}=0$. Using $St=h(K+t^2)$ in \eqref{eq:score}
+gives $q(t)+S/2=S-th$. Lemma~\ref{lem:contact} therefore
+gives the second branch.
+\end{proof}
+
+\section{Realizing the interval}
+
+\begin{proof}[Proof of Theorem~\ref{thm:range}]
+Proposition~\ref{prop:bounds} gives the required inclusion in
+$[L,B]$. For a pair as in \eqref{eq:laws}, Cauchy--Schwarz gives
+\begin{equation}\label{eq:k}
+ 1\le K\le K_{\max}:=\frac{VU}{h^2}.
+\end{equation}
+The function $\Phi$ is continuous and strictly decreasing on
+this interval. Indeed, its square-root branch decreases up to
+$K_0=S/h-1>1$, and the other branch has derivative
+$-(S-2h)/(K-1)^2$. If $K_0\le K_{\max}$, both formulas give $S/2-h$ at $K_0$. At the endpoints,
+\[
+ \Phi(1)=B,\qquad \Phi(K_{\max})=L.
+\]
+For the second identity, $h^2(K_{\max}-K_0)=(V-h)(U-h)$.
+When $h\le\min(V,U)$ the first branch at $K_{\max}$ gives
+$(S-2h)VU/(VU-h^2)-S/2$. Otherwise the second gives
+$\sqrt{S^2-4VU}/2$. The expressions agree at $h=\min(V,U)$.
+
+Fix the representation of $\mu$ in \eqref{eq:laws}. Choose a
+unit vector $e\perp u$ in the specified plane. For any $K$ in
+\eqref{eq:k}, set
+\begin{equation}\label{eq:direction}
+ b=K/a,\qquad
+ v=\frac{h}{\norm{u}^2}u+
+ \sqrt{\frac{U}{b}-\frac{h^2}{\norm{u}^2}}\,e.
+\end{equation}
+The upper bound on $K$ makes the radicand nonnegative.
+Then $b\norm{v}^2=U$ and $\ip{u}{v}=h$, so both the second
+moment and the transport cost are as prescribed.
+Theorem~\ref{thm:binary} gives the desired value $\Phi(K)$.
+\end{proof}
+
+\begin{corollary}\label{cor:binary}
+For two-point pairs with data \eqref{eq:interior}, the distance
+determines the normalized parameter $K$ uniquely. The value $B$
+occurs exactly when the ordered mass vectors in \eqref{eq:laws}
+agree. The value $L$ occurs exactly when the two supporting lines
+coincide.
+\end{corollary}
+
+\begin{proof}
+Strict decrease gives uniqueness. Equality of the mass vectors
+means $K=1$, and equality in Cauchy--Schwarz means
+$Kh^2=VU$. These are precisely the two endpoints of \eqref{eq:k}.
+\end{proof}
+
+For a prescribed $z$, the parameter in \eqref{eq:direction} can
+be found without a search. Solving the two branches gives
+\[
+ K=
+ \begin{cases}
+ \displaystyle\frac{S^2-4z^2}{4h^2},& z\ge S/2-h,\\[5pt]
+ \displaystyle\frac{S+2z}{4h+2z-S},& z<S/2-h .
+ \end{cases}
+\]
+The second denominator is positive wherever this branch applies,
+since $2z+4h-S=2(S-2h)/(K-1)$ there.
+
+\subsection*{A planar example}
+Take $V=U=\wt^2=1$, so $h=1/2$. Keep $\mu$ uniform on
+$\{(-1,0),(1,0)\}$. In \eqref{eq:direction}, take $a=1$,
+$u=(1,0)$ and $e=(0,1)$. Then $b=K$, and
+\[
+ \Phi(K)=
+ \begin{cases}
+ \sqrt{4-K}/2,&1\le K\le3,\\
+ 1/(K-1),&3\le K\le4.
+ \end{cases}
+\]
+In each row of the table, the second law has masses
+$1/(1+K)$ and $K/(1+K)$ at $-Kv$ and $v$.
+The last two columns count both supports, with the minimum
+on the line taken over all pairs with these data.
+\begin{center}
+\renewcommand{\arraystretch}{1.23}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$K$ & $v$ & $\Z$ & Plane & Line \cite[Theorem~1.1]{Yrange}\\
+\midrule
+$4$   & $(1/2,0)$             & $1/3$      & $4$ & $4$\\
+$3$   & $(1/2,1/(2\sqrt3))$   & $1/2$      & $4$ & $5$\\
+$7/4$ & $(1/2,3/(2\sqrt7))$   & $3/4$      & $4$ & $6$\\
+$1$   & $(1/2,\sqrt3/2)$      & $\sqrt3/2$ & $4$ & unattainable\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Formal verification}
+
+The accompanying \href{https://github.com/mathinfty/euclidean-zolotarev/blob/main/lean/EuclideanRange.lean}%
+{Lean 4 source} uses the namespace \lean{EuclideanRange}.
+The two-point calculation takes place in a real Hilbert space.
+The general measure statements use a finite-dimensional real
+inner product space with its Borel sets.
+For general laws the formal definition of squared transport cost
+is $S-2h$ with $h$ defined by \eqref{eq:dual}. Its identification
+with the coupling definition uses the classical duality theorem
+cited above, external to the formalization. For the upper estimate,
+the scaled midpoint inequality gives a feasible pair in
+\eqref{eq:dual} after rearrangement. For two-point measures the
+file proves equality of the dual value and the minimum over all
+coupling matrices.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.11}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Statement & Lean declaration\\
+\midrule
+Proposition~\ref{prop:bounds} & \lean{Laws.law_bounds}\\
+Lemma~\ref{lem:sep} & \lean{Potential.separation}\\
+Lemma~\ref{lem:contact} & \lean{Pair.Plan.sharp}\\
+Theorem~\ref{thm:binary} & \lean{Pair.binary_formula}, \lean{Pair.orthogonal}\\
+Atomic transport & \lean{Pair.transport}, \lean{Pair.primal_dual}\\
+Corollary~\ref{cor:binary} & \lean{Pair.endpoint_upper}, \lean{Pair.endpoint_lower}\\
+Two-point realization & \lean{Laws.realize_atoms}\\
+Theorem~\ref{thm:range} & \lean{Laws.prescribed_first}, \lean{Laws.full_range}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{9}
+\bibitem{BBH}
+K.~Bo{\l}botowski and G.~Bouchitt\'e,
+\emph{Kantorovich--Rubinstein duality theory for the Hessian},
+Duke Math. J. \textbf{175} (2026), 2025--2079.
+\href{https://doi.org/10.1215/00127094-2025-0065}{doi:10.1215/00127094-2025-0065}.
+
+\bibitem{BB}
+K.~Bo{\l}botowski and G.~Bouchitt\'e,
+\emph{Sharp inequalities between Zolotarev and Wasserstein distances
+in $\mathcal P_2(\R^d)$}, Probab. Theory Relat. Fields
+\textbf{196} (2026), 3139--3155.
+\href{https://doi.org/10.1007/s00440-026-01527-4}{doi:10.1007/s00440-026-01527-4}.
+Numbering follows \href{https://arxiv.org/abs/2511.00232v1}{arXiv:2511.00232v1}.
+
+\bibitem{Guerin}
+J.~Gu\'erin, \emph{Sharp comparisons between quadratic Wasserstein,
+sliced Wasserstein and second-order dual distances}, preprint (2026).
+\href{https://hal.science/hal-05891812v1}{HAL hal-05891812v1}.
+
+\bibitem{Villani}
+C.~Villani, \emph{Optimal Transport: Old and New},
+Grundlehren der mathematischen Wissenschaften, vol.~338,
+Springer, Berlin, 2009.
+\href{https://doi.org/10.1007/978-3-540-71050-9}{doi:10.1007/978-3-540-71050-9}.
+
+\bibitem{Yline}
+Z.~Yin, \emph{Sharp Wasserstein--Zolotarev inequalities on the line},
+preprint (2026).
+\href{https://github.com/mathinfty/wasserstein-zolotarev/tree/68a3a67433a22a01febeeb55003d5e3a775c30b0}%
+{Manuscript and Lean sources, revision \texttt{68a3a67}}.
+
+\bibitem{Yrange}
+Z.~Yin, \emph{The range of the second Zolotarev distance and minimum
+support sizes}, preprint (2026).
+\href{https://github.com/mathinfty/zolotarev-range/tree/69821e14016b8ed261776c49a32c9ed9687b1423}%
+{Manuscript and Lean sources, revision \texttt{69821e1}}.
+\end{thebibliography}
+
+\end{document}

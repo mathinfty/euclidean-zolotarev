@@ -2,9 +2,9 @@
 
 **Zhijun Yin** · December 2026
 
-[Lean proof](lean/EuclideanRange.lean) · [Verification log](audit/verify.log)
+[Paper](papers/euclidean-range.pdf) · [LaTeX](papers/euclidean-range.tex) · [BibTeX](papers/references.bib) · [Lean proof](lean/EuclideanRange.lean) · [Verification log](audit/verify.log)
 
-Let $E$ be a real Hilbert space. For centered laws $\mu,\nu$ with finite second moments, let $\zeta_2$ be the supremum of $|\int f\,d\mu-\int f\,d\nu|$ over differentiable real functions on $E$ whose gradient is $1$-Lipschitz.
+Let $E$ be a finite-dimensional real inner product space. For centered laws $\mu,\nu$ with finite second moments, let $\zeta_2$ be the supremum of $|\int f\,d\mu-\int f\,d\nu|$ over differentiable real functions on $E$ whose gradient is $1$-Lipschitz.
 
 **Main result.** In dimension at least two, prescribe both second moments $V,U$ and the squared Wasserstein distance $W_2^2=V+U-2h$, with $0<h<\sqrt{VU}$. The range of $\zeta_2$ over all centered Borel probability measures is exactly the closed interval $[L,B]$ given below. Any prescribed centered two-point first law of the correct second moment admits a two-point partner for every value in this interval.
 
@@ -33,19 +33,19 @@ For $h=0$ the distance is $S/2$. The nonzero-cost formula includes $K=1$, which 
 
 ## Range for a fixed first law
 
-Suppose $E$ is Euclidean of dimension at least two and $0<h<\sqrt{VU}$. Keep the whole first law fixed. Prescribe $U$ and $W_2^2=S-2h$ for the pair. As the two-point partner varies, the range of $\zeta_2$ is precisely the closed interval $[L,B]$, where
+Suppose $E$ is Euclidean of dimension at least two and $0<h<\sqrt{VU}$. Fix any centered two-point first law of second moment $V$. Prescribe $U$ and $W_2^2=S-2h$ for the pair. As the two-point partner varies, the range of $\zeta_2$ is precisely the closed interval $[L,B]$, where
 
-$
+$$
 L=\begin{cases}
 (V+U-2h)VU/(VU-h^2)-S/2 & \text{if } h<\min(V,U),\\[4pt]
 |V-U|/2 & \text{otherwise},
 \end{cases}
 \qquad B=\frac{\sqrt{S^2-4h^2}}{2}.
-$
+$$
 
-Every value has a unique normalized parameter $K$ in $[1,VU/h^2]$. The upper endpoint occurs at $K=1$, when the two ordered mass vectors agree. The lower endpoint occurs at $K=VU/h^2$, when the two supporting lines coincide. This uniqueness concerns $K$. The direction of the second line can vary.
+Among two-point pairs, every value has a unique normalized parameter $K$ in $[1,VU/h^2]$. The upper endpoint occurs at $K=1$, when the two ordered mass vectors agree. The lower endpoint occurs at $K=VU/h^2$, when the two supporting lines coincide. This uniqueness concerns $K$. The direction of the second line can vary.
 
-For instance, take $V=U=W_2^2=1$ and the uniform law on $\{(-1,0),(1,0)\}$. A uniform partner on the opposite points $\pm(1/2,\sqrt{3}/2)$ attains $B=\sqrt{3}/2$. A collinear partner with masses $1/5$ and $4/5$ at $(-2,0)$ and $(1/2,0)$ attains $L=1/3$.
+For instance, take $V=U=W_2^2=1$ and the uniform law on $\{(-1,0),(1,0)\}$. A uniform partner on the opposite points $\pm(1/2,\sqrt{3}/2)$ attains $B=\sqrt{3}/2$. A collinear partner with masses $1/5$ and $4/5$ at $(-2,0)$ and $(1/2,0)$ attains $L=1/3$. The example in Section 4 of the paper gives a two-point partner for $\zeta_2=3/4$, which needs six support points in total on the line.
 
 ## Proof guide
 
