@@ -1,12 +1,14 @@
-# The second Zolotarev distance between two-point laws
+# The range of the second Zolotarev distance in Euclidean space
 
 **Zhijun Yin** · December 2026
 
 [Lean proof](lean/EuclideanRange.lean) · [Verification log](audit/verify.log)
 
-Let $E$ be a real Hilbert space. For centered laws $\mu,\nu$ of finite support, let $\zeta_2$ be the supremum of $|\int f\,d\mu-\int f\,d\nu|$ over differentiable real functions on $E$ whose gradient is $1$-Lipschitz.
+Let $E$ be a real Hilbert space. For centered laws $\mu,\nu$ with finite second moments, let $\zeta_2$ be the supremum of $|\int f\,d\mu-\int f\,d\nu|$ over differentiable real functions on $E$ whose gradient is $1$-Lipschitz.
 
-## A closed formula
+**Main result.** In dimension at least two, prescribe both second moments $V,U$ and the squared Wasserstein distance $W_2^2=V+U-2h$, with $0<h<\sqrt{VU}$. The range of $\zeta_2$ over all centered Borel probability measures is exactly the closed interval $[L,B]$ given below. Any prescribed centered two-point first law of the correct second moment admits a two-point partner for every value in this interval.
+
+## A closed formula for two-point laws
 
 Write two centered two-point laws as
 
@@ -47,22 +49,37 @@ For instance, take $V=U=W_2^2=1$ and the uniform law on $\{(-1,0),(1,0)\}$. A un
 
 ## Proof guide
 
-The transport problem uses all nonnegative two-by-two matrices with the required margins. The test-function problem uses the full gradient condition on the ambient space. For the upper estimate, an auxiliary coupling produces a third variable with conditional means equal to the two original variables. A squared positive part of an affine functional, corrected by a quadratic term, attains the bound. A scalar equation determines the transition between the two branches.
+For two-point laws the transport problem uses all nonnegative two-by-two matrices with the required margins. The test-function problem uses the full gradient condition on the ambient space. For the upper estimate, an auxiliary coupling produces a third variable with conditional means equal to the two original variables. A squared positive part of an affine functional, corrected by a quadratic term, attains the bound. A scalar equation determines the transition between the two branches.
 
 | Step | Lean proof |
 | --- | --- |
-| Sharp Taylor estimate and converse | [`test_iff_taylor`](lean/EuclideanRange.lean#L108) |
-| Admissibility of the test function | [`hinge_admissible`](lean/EuclideanRange.lean#L169) |
-| Minimum transport cost | [`transport`](lean/EuclideanRange.lean#L274) |
-| Upper bound and an attaining function | [`upper`](lean/EuclideanRange.lean#L380), [`sharp`](lean/EuclideanRange.lean#L496) |
-| Scalar reduction | [`stationarity`](lean/EuclideanRange.lean#L574) |
-| Orthogonal and positive inner products | [`orthogonal`](lean/EuclideanRange.lean#L635), [`binary_formula`](lean/EuclideanRange.lean#L643) |
-| Continuity and strict monotonicity | [`value_continuous`](lean/EuclideanRange.lean#L683), [`value_strict`](lean/EuclideanRange.lean#L709) |
-| Range for a fixed first law | [`fixed_binary_range`](lean/EuclideanRange.lean#L938) |
-| Equality at either endpoint | [`endpoint_upper`](lean/EuclideanRange.lean#L952), [`endpoint_lower`](lean/EuclideanRange.lean#L957) |
-| Uniqueness of the normalized parameter | [`unique_parameter`](lean/EuclideanRange.lean#L962) |
+| Sharp Taylor estimate and converse | [`test_iff_taylor`](lean/EuclideanRange.lean#L112) |
+| Admissibility of the test function | [`hinge_admissible`](lean/EuclideanRange.lean#L173) |
+| Minimum transport cost | [`transport`](lean/EuclideanRange.lean#L278) |
+| Upper bound and an attaining function | [`upper`](lean/EuclideanRange.lean#L384), [`sharp`](lean/EuclideanRange.lean#L500) |
+| Scalar reduction | [`stationarity`](lean/EuclideanRange.lean#L578) |
+| Orthogonal and positive inner products | [`orthogonal`](lean/EuclideanRange.lean#L639), [`binary_formula`](lean/EuclideanRange.lean#L647) |
+| Continuity and strict monotonicity | [`value_continuous`](lean/EuclideanRange.lean#L687), [`value_strict`](lean/EuclideanRange.lean#L713) |
+| Range for a fixed first law | [`fixed_binary_range`](lean/EuclideanRange.lean#L942) |
+| Equality at either endpoint | [`endpoint_upper`](lean/EuclideanRange.lean#L956), [`endpoint_lower`](lean/EuclideanRange.lean#L961) |
+| Uniqueness of the normalized parameter | [`unique_parameter`](lean/EuclideanRange.lean#L966) |
 
 The one-dimensional support problem is treated separately in [The range of the second Zolotarev distance and minimum support sizes](https://github.com/mathinfty/zolotarev-range).
+
+## General laws and verification scope
+
+In finite dimensions, $V$ and $U$ are the traces of the two covariance matrices. The proof uses a scaled midpoint estimate for the upper bound and a quadratic envelope of a convex function for the lower bound. It then realizes every intermediate value and both endpoints by atomic measures.
+
+For general Borel laws the formalization uses the [Kantorovich dual definition](lean/EuclideanRange.lean#L1223) of the quadratic transport cost. The identification with the infimum over couplings uses the classical Kantorovich duality theorem, as in [Villani, *Optimal Transport: Old and New*, Theorem 5.10(i)](https://doi.org/10.1007/978-3-540-71050-9). This identification for general measures is external to the Lean file. For two-point laws both problems and the equality of their values are proved in Lean.
+
+| Step | Lean proof |
+| --- | --- |
+| Construction of a smooth test | [`separation`](lean/EuclideanRange.lean#L1092) |
+| Upper and lower bounds | [`universal_upper`](lean/EuclideanRange.lean#L1380), [`universal_lower`](lean/EuclideanRange.lean#L1437) |
+| Equality of the atomic primal and dual costs | [`primal_dual`](lean/EuclideanRange.lean#L1626) |
+| Construction of a two-point partner | [`realize_atoms`](lean/EuclideanRange.lean#L1665) |
+| All partners of a fixed two-point law | [`prescribed_first`](lean/EuclideanRange.lean#L1689) |
+| Range over all centered laws | [`full_range`](lean/EuclideanRange.lean#L1700) |
 
 ## Verification
 

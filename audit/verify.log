@@ -11,8 +11,8 @@ proofwidgets 556caed0eadb7901e068131d1be208dd907d07a2
 Lean flags -j2 -t0 -DwarningAsError=true
 Replay.lean SHA256 4727a22f1222b93887c09468f16a152c30f6dd2cabe70b06eeab9305ae0a7d90
 
-EuclideanRange.lean SHA256 b998fda3cb81038b980a3d97041c146a2dbdab9dc521c2aa0913e6d30109230e
-Named axiom checks: 19
+EuclideanRange.lean SHA256 e3c679b983be419ae779a27f772c800ee09dfc31d6ababef016eeb3f9d0b62cf
+Named axiom checks: 30
 'EuclideanRange.test_iff_taylor' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EuclideanRange.hinge_admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EuclideanRange.Pair.moments' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -32,9 +32,20 @@ Named axiom checks: 19
 'EuclideanRange.Pair.endpoint_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EuclideanRange.Pair.endpoint_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EuclideanRange.Pair.unique_parameter' depends on axioms: [propext, Classical.choice, Quot.sound]
-Replayed declarations: 200
-Theorem declarations: 131
-Reachable declarations: 25678
+'EuclideanRange.Potential.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Interior.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Laws.Centered.universal_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Laws.Centered.universal_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.zeta_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.dual_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.primal_dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Laws.law_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Laws.realize_atoms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Laws.prescribed_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Laws.full_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+Replayed declarations: 284
+Theorem declarations: 191
+Reachable declarations: 32684
 Transitive axioms: [Quot.sound, Classical.choice, propext]
 PASS
 

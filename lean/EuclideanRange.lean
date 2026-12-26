@@ -10,6 +10,9 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.FunProp
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import Mathlib.Analysis.Convex.Continuous
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Measure.Dirac
 
 open scoped RealInnerProductSpace
 open Real Set
@@ -58,15 +61,16 @@ lemma Taylor.interpolation (hf : Taylor f g) (x y : E) :
       real_inner_smul_right, real_inner_comm] at h₁ h₂ ⊢
   linarith only [h₁, h₂]
 
-lemma Taylor.test (hf : Taylor f g) : Test f := by
-  refine ⟨g, hf.gradient, ?_⟩
-  intro x y
+omit [CompleteSpace E] in
+lemma Taylor.contraction (hf : Taylor f g) (x y : E) : ‖g x - g y‖ ≤ ‖x - y‖ := by
   rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
     ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
   have h := hf.interpolation y x
   have k := hf.interpolation x y
   simp only [inner_add_left, inner_sub_left, inner_sub_right, real_inner_comm] at h k ⊢
-  linarith only [h, k]
+  linarith only [h,k]
+
+lemma Taylor.test (hf : Taylor f g) : Test f := ⟨g,hf.gradient,hf.contraction⟩
 
 lemma taylor_upper (hd : ∀ x, HasGradientAt f (g x) x)
     (hl : ∀ x y, ‖g x - g y‖ ≤ ‖x - y‖) (x y : E) :
@@ -971,6 +975,744 @@ theorem unique_parameter {Q : Pair E} (d : Interior P.V P.U P.H)
 end Pair
 end EuclideanRange
 
+/-!
+# A test obtained from a quadratic envelope
+-/
+
+namespace EuclideanRange.Potential
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+def energy (F : E → ℝ) (x w : E) := ⟪x-w,x-w⟫ + F w
+
+variable {F : E → ℝ}
+
+theorem attain [FiniteDimensional ℝ E] (hf : ConvexOn ℝ univ F)
+    (hb : ∃ c, ∀ w, c ≤ F w) (x : E) : ∃ u, ∀ w, energy F x u ≤ energy F x w := by
+  obtain ⟨c,hc⟩ := hb
+  let r := √(F x-c)
+  have hr : 0 ≤ r := sqrt_nonneg _
+  have h0 := Metric.mem_closedBall_self (x := x) hr
+  have hcon : Continuous F := continuousOn_univ.mp (hf.continuousOn isOpen_univ)
+  have hcont : Continuous (energy F x) := by unfold energy;fun_prop
+  obtain ⟨u,_,hu⟩ := (isCompact_closedBall x r).exists_isMinOn ⟨x,h0⟩ hcont.continuousOn
+  refine ⟨u,fun w => ?_⟩
+  by_cases h : w ∈ Metric.closedBall x r
+  · exact hu h
+  apply (hu h0).trans
+  rw [Metric.mem_closedBall,dist_comm,dist_eq_norm,not_le] at h
+  have hs := (sq_le_sq₀ hr (norm_nonneg _)).mpr h.le
+  rw [show r^2 = F x-c from sq_sqrt (sub_nonneg.mpr (hc x))] at hs
+  simp only [energy,sub_self,inner_zero_left,real_inner_self_eq_norm_sq]
+  linarith only [hs,hc w]
+
+lemma small_positive {a b c : ℝ} (hc : 0 ≤ c)
+    (hh : ∀ t : ℝ, 0 < t → t ≤ 1 → a ≤ b+t*c) : a ≤ b := by
+  apply le_of_forall_pos_le_add
+  intro ε hε
+  let t := min 1 (ε/(c+1))
+  have ht : 0 < t := lt_min zero_lt_one (by positivity)
+  have ht' : t*(c+1) ≤ ε := (le_div_iff₀ (by positivity : 0 < c+1)).mp (min_le_right _ _)
+  linarith only [hh t ht (min_le_left _ _),ht,ht']
+
+lemma support {x u : E} (hf : ConvexOn ℝ univ F)
+    (hu : ∀ w, energy F x u ≤ energy F x w) (v : E) :
+    2*⟪x-u,v-u⟫ ≤ F v - F u := by
+  apply small_positive (square_nonneg (v-u))
+  intro t ht ht'
+  have h1 := hu ((1-t) • u + t • v)
+  have h2 := hf.2 (mem_univ u) (mem_univ v) (sub_nonneg.mpr ht') ht.le (by ring)
+  rw [smul_eq_mul,smul_eq_mul] at h2
+  apply le_of_mul_le_mul_left _ ht
+  unfold energy at h1
+  simp only [inner_add_left, inner_add_right, inner_sub_left, inner_sub_right,
+      real_inner_smul_right, real_inner_comm] at h1 ⊢
+  linarith only [h1,h2]
+
+def envelope (F : E → ℝ) (p : E → E) (x : E) := ⟪x,x⟫/2 - energy F x (p x)
+
+lemma envelope_taylor {p : E → E} (hf : ConvexOn ℝ univ F)
+    (hp : ∀ x w, energy F x (p x) ≤ energy F x w) :
+    Taylor (envelope F p) (fun x => (2:ℝ) • p x - x) := by
+  intro x y
+  have h₁ := hp x (p y)
+  have h₂ := support hf (hp y) (p x)
+  have h₃ := square_nonneg (x-p x-(y-p y))
+  unfold envelope
+  unfold energy at h₁ ⊢
+  simp only [inner_sub_left,inner_sub_right,real_inner_smul_right,real_inner_comm] at h₁ h₂ h₃ ⊢
+  exact abs_le.mpr ⟨by linarith only [h₁],by linarith only [h₂,h₃]⟩
+
+end EuclideanRange.Potential
+
+/-!
+# Separation of a dual pair by a smooth test
+-/
+
+namespace EuclideanRange.Potential
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+def Feasible (a b : E → ℝ) : Prop := ∀ x y, ⟪x,y⟫ ≤ a x + b y
+
+def plane (r s : ℝ) (b : E → ℝ) (y w : E) := 2*s*⟪w,y⟫ - 2*r*s*b y
+
+def conjugate (r s : ℝ) (b : E → ℝ) (w : E) := ⨆ y, plane r s b y w
+
+variable {a b : E → ℝ} {r s : ℝ}
+
+lemma scaled (h : Feasible a b) (hr : 0 < r) (hs : 0 < s) (x y : E) :
+    plane r s b y (r • x) ≤ 2*r*s*a x := by
+  unfold plane
+  rw [real_inner_smul_left]
+  linarith only [mul_le_mul_of_nonneg_left (h x y) (show 0 ≤ 2*r*s by positivity)]
+
+lemma majorant (h : Feasible a b) (hr : 0 < r) (hs : 0 < s) (w y : E) :
+    plane r s b y w ≤ conjugate r s b w := by
+  apply le_ciSup (f := fun y => plane r s b y w) _ y
+  refine ⟨2*r*s*a (r⁻¹ • w),?_⟩
+  rintro _ ⟨v,rfl⟩
+  simpa only [smul_inv_smul₀ hr.ne'] using scaled h hr hs (r⁻¹ • w) v
+
+lemma convex (h : Feasible a b) (hr : 0 < r) (hs : 0 < s) :
+    ConvexOn ℝ univ (conjugate r s b) := by
+  refine ⟨convex_univ,?_⟩
+  intro w _ u _ p q hp hq he
+  apply ciSup_le
+  intro y
+  rw [smul_eq_mul,smul_eq_mul]
+  apply le_trans _ (add_le_add (mul_le_mul_of_nonneg_left (majorant h hr hs w y) hp)
+    (mul_le_mul_of_nonneg_left (majorant h hr hs u y) hq))
+  apply le_of_eq
+  unfold plane
+  rw [inner_add_left,real_inner_smul_left,real_inner_smul_left]
+  linear_combination 2*r*s*b y * he
+
+/-- A global test separating the two dual potentials after arbitrary positive scalings. -/
+theorem separation [FiniteDimensional ℝ E] [CompleteSpace E]
+    (h : Feasible a b) (hr : 0 < r) (hs : 0 < s) :
+    ∃ f : E → ℝ, Test f ∧
+      (∀ x, (2*r-r^2-1/2)*⟪x,x⟫ - 2*r*s*a x ≤ f x) ∧
+      (∀ y, f y ≤ (1/2-2*s+s^2)*⟪y,y⟫ + 2*r*s*b y) := by
+  let F := conjugate r s b
+  have hf : ConvexOn ℝ univ F := convex h hr hs
+  have hb : ∃ c, ∀ w, c ≤ F w := by
+    refine ⟨-(2*r*s*b 0),fun w => ?_⟩
+    simpa only [plane, inner_zero_right, mul_zero, zero_sub] using majorant h hr hs w 0
+  choose p hp using attain hf hb
+  refine ⟨envelope F p,(envelope_taylor hf hp).test,?_,?_⟩
+  · intro x
+    have hi : F (r • x) ≤ 2*r*s*a x := ciSup_le (scaled h hr hs x)
+    have how := hp x (r • x)
+    unfold envelope
+    unfold energy at how ⊢
+    simp only [inner_sub_left,inner_sub_right,real_inner_smul_left,real_inner_smul_right] at how ⊢
+    linarith only [how,hi]
+  · intro y
+    have hi : 2*s*⟪p y,y⟫ - 2*r*s*b y ≤ F (p y) := majorant h hr hs (p y) y
+    have he := square_nonneg ((1-s) • y - p y)
+    unfold envelope energy
+    simp only [inner_sub_left,inner_sub_right,real_inner_smul_left,real_inner_smul_right,
+      real_inner_comm y (p y)] at hi he ⊢
+    linarith only [hi,he]
+
+end EuclideanRange.Potential
+
+/-!
+# A pointwise upper estimate at a scaled midpoint
+-/
+
+namespace EuclideanRange
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+variable {f : E → ℝ} {g : E → E}
+
+lemma Taylor.midpoint (hf : Taylor f g) (x y : E) {r : ℝ} (hr : 0 < r) (hr' : r ≤ 1) :
+    4*r*(f x-f y-⟪g 0,x-y⟫) ≤ r^2*⟪x+y,x+y⟫ + ⟪x-y,x-y⟫ := by
+  let z := ((1-r)/2) • (x+y)
+  have hu := (abs_le.mp (hf x z)).2
+  have hl := (abs_le.mp (hf y z)).1
+  have h0 := (real_inner_le_norm (g z-g 0) (x-y)).trans
+    (mul_le_mul_of_nonneg_right (hf.contraction z 0) (norm_nonneg _))
+  rw [sub_zero, show ‖z‖ = (1-r)/2 * ‖x+y‖ by
+    unfold z
+    rw [norm_smul, Real.norm_eq_abs,abs_of_nonneg (by linarith)]] at h0
+  have hb : 2*r*⟪g z-g 0,x-y⟫ ≤ (1-r)/2 * (r^2*⟪x+y,x+y⟫+⟪x-y,x-y⟫) := by
+    rw [real_inner_self_eq_norm_sq,real_inner_self_eq_norm_sq]
+    linarith only [mul_le_mul_of_nonneg_left h0 hr.le,
+      mul_nonneg (sub_nonneg.mpr hr') (sq_nonneg (r*‖x+y‖-‖x-y‖))]
+  have ht : f x - f y - ⟪g 0,x-y⟫ ≤
+      ⟪g z-g 0,x-y⟫ + (⟪x-z,x-z⟫+⟪y-z,y-z⟫)/2 := by
+    simp only [inner_sub_left,inner_sub_right] at hu hl ⊢
+    linarith
+  have he : ⟪x-z,x-z⟫ + ⟪y-z,y-z⟫ =
+      (r^2 * ⟪x+y,x+y⟫ + ⟪x-y,x-y⟫)/2 := by
+    unfold z
+    simp only [inner_add_left,inner_add_right,inner_sub_left,inner_sub_right,
+      real_inner_smul_left,real_inner_smul_right]
+    ring
+  rw [he] at ht
+  linarith only [hb,mul_le_mul_of_nonneg_left ht hr.le]
+
+namespace Interior
+variable {V U h : ℝ} (d : Interior V U h)
+include d
+
+lemma upper_sq : (2 * upper V U h)^2 = (V+U)^2-4*h^2 := by
+  have h₀ := mul_nonneg (sub_nonneg.mpr d.cost_pos.le) (show 0 ≤ V+U+2*h by
+    have := d.hh
+    have := d.hu
+    have := d.hv
+    positivity)
+  unfold upper
+  rw [mul_div_cancel₀ _ (two_ne_zero : (2:ℝ) ≠ 0), sq_sqrt (by linarith)]
+
+lemma upper_pos : 0 < upper V U h := by
+  have hs := d.cost_pos
+  have ht : 0 < V+U+2*h := by linarith only [d.hh,hs]
+  unfold upper
+  exact div_pos (sqrt_pos.mpr (by linarith only [mul_pos (sub_pos.mpr hs) ht])) (by norm_num)
+
+lemma tangent (hf : Taylor f g) (x y : E) :
+    4*h*⟪x,y⟫ ≤ (V+U)*(⟪x,x⟫+⟪y,y⟫) -
+      4*upper V U h * (f x - f y - ⟪g 0,x-y⟫) := by
+  let r := 2 * upper V U h / (V+U+2*h)
+  have hb := d.upper_pos
+  have hh := d.hh
+  have hs : 0 < V+U+2*h := by linarith only [d.cost_pos,hh]
+  have hr : 0 < r := div_pos (by positivity) hs
+  have he : r * (V+U+2*h) = 2 * upper V U h := div_mul_cancel₀ _ hs.ne'
+  have hq : r^2 * (V+U+2*h) = V+U-2*h := by
+    apply mul_right_cancel₀ hs.ne'
+    rw [mul_assoc,← sq,← mul_pow, he,d.upper_sq]
+    ring
+  have hr' : r ≤ 1 := by
+    apply (sq_le_sq₀ hr.le zero_le_one).mp
+    apply le_of_mul_le_mul_right _ hs
+    linarith
+  have ht := hf.midpoint x y hr hr'
+  have ha := mul_le_mul_of_nonneg_right ht hs.le
+  have ha' : 4 * (2*upper V U h) * (f x-f y-⟪g 0,x-y⟫) ≤
+      (V+U-2*h)*⟪x+y,x+y⟫ + (V+U+2*h)*⟪x-y,x-y⟫ := by
+    rw [← he,← hq]
+    linarith only [ha]
+  simp only [inner_add_left,inner_add_right,inner_sub_left,inner_sub_right,
+    real_inner_comm x y] at ha' ⊢
+  linarith only [ha']
+
+end Interior
+end EuclideanRange
+
+/-!
+# Centered probability measures and the Kantorovich dual formulation
+-/
+
+namespace EuclideanRange.Laws
+
+open MeasureTheory Potential
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+variable [MeasurableSpace E]
+variable {μ ν : Measure E} {V U h : ℝ}
+
+def quad (x : E) := ⟪x,x⟫
+
+/-- The cross moment is defined by the Kantorovich dual problem. -/
+def dualValues (μ ν : Measure E) : Set ℝ :=
+  {c | ∃ a b : E → ℝ, Integrable a μ ∧ Integrable b ν ∧ Feasible a b ∧
+    (∫ x, a x ∂μ) + (∫ y, b y ∂ν) = c}
+
+def cross (μ ν : Measure E) := sInf (dualValues μ ν)
+
+def transportSq (μ ν : Measure E) :=
+  (∫ x, quad x ∂μ) + (∫ y, quad y ∂ν) - 2*cross μ ν
+
+def testValues [CompleteSpace E] (μ ν : Measure E) : Set ℝ :=
+  {z | ∃ f : E → ℝ, Test f ∧ |(∫ x, f x ∂μ) - (∫ y, f y ∂ν)| = z}
+
+def zeta [CompleteSpace E] (μ ν : Measure E) := sSup (testValues μ ν)
+
+/-- The second moment is the trace of the covariance matrix. -/
+structure Centered (μ : Measure E) (V : ℝ) : Prop where
+  prob : IsProbabilityMeasure μ
+  second : Integrable quad μ
+  moment : (∫ x, quad x ∂μ) = V
+  linear : ∀ z : E, Integrable (fun x => ⟪z,x⟫) μ
+  mean : ∀ z : E, (∫ x, ⟪z,x⟫ ∂μ) = 0
+
+omit [MeasurableSpace E] in
+lemma zeroTest [CompleteSpace E] : Test (fun _ : E => (0:ℝ)) := by
+  apply Taylor.test (g := fun _ => 0)
+  intro x y
+  simpa using div_nonneg (square_nonneg (x-y)) (by norm_num : 0 ≤ (2:ℝ))
+
+omit [MeasurableSpace E] in
+lemma negTest [CompleteSpace E] {f : E → ℝ} (hf : Test f) :
+    Test (fun x => -f x) := by
+  obtain ⟨g,hg⟩ := test_iff_taylor.mp hf
+  apply Taylor.test (g := fun x => -g x)
+  intro x y
+  rw [inner_neg_left,show -f x - -f y - -⟪g y,x-y⟫ =
+    -(f x-f y-⟪g y,x-y⟫) by ring,abs_neg]
+  exact hg x y
+
+lemma test_nonempty [CompleteSpace E] (μ ν : Measure E) :
+    (testValues μ ν).Nonempty := ⟨_,_,zeroTest,rfl⟩
+
+namespace Centered
+
+variable (x : Centered μ V) (y : Centered ν U)
+include x y
+
+lemma dual_nonempty : (dualValues μ ν).Nonempty := by
+  refine ⟨_,fun u => (1/2)*quad u,fun v => (1/2)*quad v,
+    x.second.const_mul _,y.second.const_mul _,?_,rfl⟩
+  intro u v
+  have h := square_nonneg (u-v)
+  unfold quad
+  rw [inner_sub_left,inner_sub_right,inner_sub_right,real_inner_comm u v] at h
+  linarith
+
+lemma dual_bounded : BddBelow (dualValues μ ν) := by
+  letI := x.prob
+  letI := y.prob
+  refine ⟨0,?_⟩
+  rintro _ ⟨a,b,ha,hb,h,rfl⟩
+  have hi (u : E) : -(∫ v, b v ∂ν) ≤ a u := by
+    have hi := integral_mono (y.linear u)
+      ((integrable_const (μ := ν) (a u)).add hb) (fun v => h u v)
+    simp only [Pi.add_apply] at hi
+    rw [y.mean,integral_add (integrable_const _) hb,integral_const,
+      measureReal_univ_eq_one,one_smul] at hi
+    linarith
+  have hq := integral_mono (integrable_const (μ := μ) (-(∫ v, b v ∂ν))) ha hi
+  rw [integral_const,measureReal_univ_eq_one,one_smul] at hq
+  linarith
+
+lemma cost : transportSq μ ν = V+U-2*cross μ ν := by
+  rw [transportSq,x.moment,y.moment]
+
+omit y in
+lemma integrable [BorelSpace E] [CompleteSpace E] {f : E → ℝ} (hf : Test f) :
+    Integrable f μ := by
+  letI := x.prob
+  obtain ⟨g,hg,hl⟩ := hf
+  have hc : Continuous f := continuous_iff_continuousAt.mpr
+    (fun t => (hg t).differentiableAt.continuousAt)
+  have ht : Taylor f g := by
+    intro u v
+    have h := (test_iff_taylor.mp (show Test f from ⟨g,hg,hl⟩))
+    obtain ⟨g',h'⟩ := h
+    rw [(hg v).unique (h'.gradient v)]
+    exact h' u v
+  apply ((x.second.const_mul (1/2)).add
+    ((integrable_const (μ := μ) |f 0|).add (x.linear (g 0)).norm)).mono' hc.aestronglyMeasurable
+  filter_upwards with u
+  have hb := ht u 0
+  rw [sub_zero] at hb
+  simp only [Pi.add_apply, Real.norm_eq_abs,quad]
+  have h₁ := abs_le.mp hb
+  apply abs_le.mpr
+  constructor <;> linarith [le_abs_self (f 0),neg_le_abs (f 0),
+    le_abs_self ⟪g 0,u⟫, neg_le_abs ⟪g 0,u⟫]
+
+end Centered
+end EuclideanRange.Laws
+
+/-!
+# Sharp bounds for the second Zolotarev distance
+-/
+
+namespace EuclideanRange.Laws
+
+open MeasureTheory Potential
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+variable [MeasurableSpace E]
+variable {μ ν : Measure E} {V U h : ℝ}
+
+namespace Centered
+
+variable [BorelSpace E] [CompleteSpace E]
+variable (x : Centered μ V) (y : Centered ν U)
+include x y
+
+theorem test_upper (d : Interior V U (cross μ ν)) {f : E → ℝ} (hf : Test f) :
+    (∫ u, f u ∂μ) - (∫ v, f v ∂ν) ≤ upper V U (cross μ ν) := by
+  obtain ⟨g,hg⟩ := test_iff_taylor.mp hf
+  let h := cross μ ν
+  let B := upper V U h
+  let p (u : E) := f u - ⟪g 0,u⟫
+  let a (u : E) := ((V+U)*quad u - (4*B)*p u)/(4*h)
+  let b (v : E) := ((V+U)*quad v + (4*B)*p v)/(4*h)
+  have hh : 0 < h := d.hh
+  have hb : 0 < B := d.upper_pos
+  have ha : Integrable p μ := (x.integrable hf).sub (x.linear _)
+  have hc : Integrable p ν := (y.integrable hf).sub (y.linear _)
+  have hp : Integrable a μ := ((x.second.const_mul _).sub (ha.const_mul _)).div_const _
+  have hq : Integrable b ν := ((y.second.const_mul _).add (hc.const_mul _)).div_const _
+  have hf' : Feasible a b := by
+    intro u v
+    unfold a b p quad
+    rw [← add_div, le_div_iff₀ (by positivity : 0 < 4*h)]
+    have hi := d.tangent hg u v
+    rw [inner_sub_right] at hi
+    change 4*h*⟪u,v⟫ ≤ (V+U)*(⟪u,u⟫+⟪v,v⟫) -
+      4*B*(f u-f v-(⟪g 0,u⟫-⟪g 0,v⟫)) at hi
+    linarith only [hi]
+  have h0 : h ≤ (∫ u, a u ∂μ) + (∫ v, b v ∂ν) :=
+    csInf_le (x.dual_bounded y) ⟨a,b,hp,hq,hf',rfl⟩
+  unfold a b at h0
+  rw [integral_div,integral_div,integral_sub (x.second.const_mul _) (ha.const_mul _),
+      integral_add (y.second.const_mul _) (hc.const_mul _)] at h0
+  simp only [integral_const_mul,x.moment,y.moment] at h0
+  unfold p at h0
+  rw [integral_sub (x.integrable hf) (x.linear _),integral_sub (y.integrable hf) (y.linear _),
+    x.mean,y.mean,← add_div,le_div_iff₀ (by positivity : 0 < 4*h)] at h0
+  have he : (2*B)^2 = (V+U)^2-4*h^2 := d.upper_sq
+  change _ ≤ B
+  apply le_of_mul_le_mul_left _ hb
+  linarith only [he,h0]
+
+theorem universal_upper (d : Interior V U (cross μ ν)) :
+    zeta μ ν ≤ upper V U (cross μ ν) := by
+  apply csSup_le (test_nonempty μ ν)
+  rintro _ ⟨f,hf,rfl⟩
+  have hn := x.test_upper y d (negTest hf)
+  rw [integral_neg,integral_neg] at hn
+  exact abs_le.mpr ⟨by linarith only [hn],x.test_upper y d hf⟩
+
+theorem test_le (d : Interior V U (cross μ ν)) {f : E → ℝ} (hf : Test f) :
+    (∫ u, f u ∂μ) - (∫ v, f v ∂ν) ≤ zeta μ ν := by
+  apply (le_abs_self _).trans
+  refine le_csSup ?_ ⟨f,hf,rfl⟩
+  refine ⟨upper V U (cross μ ν),?_⟩
+  rintro _ ⟨g,hg,rfl⟩
+  have hn := x.test_upper y d (negTest hg)
+  rw [integral_neg,integral_neg] at hn
+  exact abs_le.mpr ⟨by linarith only [hn],x.test_upper y d hg⟩
+
+theorem weighted [FiniteDimensional ℝ E] (d : Interior V U (cross μ ν)) {r s : ℝ}
+    (hr : 0 < r) (hs : 0 < s) :
+    (2*r-r^2)*V+(2*s-s^2)*U-2*r*s*cross μ ν-(V+U)/2 ≤ zeta μ ν := by
+  have ht : 0 < 2*r*s := by positivity
+  have he : ((2*r-r^2)*V+(2*s-s^2)*U-(V+U)/2-zeta μ ν)/(2*r*s) ≤ cross μ ν := by
+    apply le_csInf (x.dual_nonempty y)
+    rintro _ ⟨a,b,ha,hb,h,rfl⟩
+    obtain ⟨f,hf,h₁,h₂⟩ := separation h hr hs
+    have hi := x.test_le y d hf
+    have h₃ := integral_mono (((x.second.const_mul (2*r-r^2-1/2)).sub (ha.const_mul (2*r*s))))
+      (x.integrable hf) (fun u => h₁ u)
+    have h₄ := integral_mono (y.integrable hf)
+      ((y.second.const_mul (1/2-2*s+s^2)).add (hb.const_mul (2*r*s))) (fun v => h₂ v)
+    simp only [Pi.add_apply, Pi.sub_apply] at h₃ h₄
+    rw [integral_sub (x.second.const_mul _) (ha.const_mul _)] at h₃
+    rw [integral_add (y.second.const_mul _) (hb.const_mul _)] at h₄
+    simp only [integral_const_mul, x.moment,y.moment] at h₃ h₄
+    apply (div_le_iff₀ ht).mpr
+    linarith only [hi,h₃,h₄]
+  linarith only [(div_le_iff₀ ht).mp he]
+
+lemma quadratic (d : Interior V U (cross μ ν)) : |V-U|/2 ≤ zeta μ ν := by
+  let f := fun u : E => (1/2)*quad u
+  have hf : Test f := by
+    apply Taylor.test (g := id)
+    intro u v
+    change |(1/2)*⟪u,u⟫ - (1/2)*⟪v,v⟫ - ⟪v,u-v⟫| ≤ ⟪u-v,u-v⟫/2
+    have hn := square_nonneg (u-v)
+    rw [abs_le]
+    simp only [inner_sub_left,inner_sub_right,real_inner_comm u v] at hn ⊢
+    constructor <;> linarith
+  have h₁ := x.test_le y d hf
+  have h₂ := x.test_le y d (negTest hf)
+  rw [integral_neg,integral_neg] at h₂
+  unfold f at h₁ h₂
+  simp only [integral_const_mul,x.moment,y.moment] at h₁ h₂
+  rw [div_le_iff₀ (by norm_num : (0:ℝ) < 2), abs_le]
+  constructor <;> linarith
+
+theorem universal_lower [FiniteDimensional ℝ E] (d : Interior V U (cross μ ν)) :
+    lower V U (cross μ ν) ≤ zeta μ ν := by
+  unfold lower
+  split
+  next h =>
+    have hd := sub_pos.mpr d.hi
+    have h₁ := mul_pos d.hu (sub_pos.mpr (lt_min_iff.mp h).1)
+    have h₂ := mul_pos d.hv (sub_pos.mpr (lt_min_iff.mp h).2)
+    apply le_trans _ (x.weighted y d (div_pos h₁ hd) (div_pos h₂ hd))
+    apply le_of_eq
+    field_simp
+    ring
+  next => exact x.quadratic y d
+
+end Centered
+end EuclideanRange.Laws
+
+/-!
+# Two-point laws as Borel probability measures
+-/
+
+namespace EuclideanRange
+
+open MeasureTheory Laws Potential
+
+section Atomic
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- The mass at the first atom has odds a. -/
+def atoms (a : ℝ) (x y : E) : Measure E :=
+  ENNReal.ofReal (a/(1+a)) • Measure.dirac x +
+  ENNReal.ofReal (1/(1+a)) • Measure.dirac y
+
+lemma atoms_probability {a : ℝ} (ha : 0 < a) (x y : E) :
+    IsProbabilityMeasure (atoms a x y) := by
+  rw [isProbabilityMeasure_iff,atoms,Measure.add_apply,Measure.smul_apply,Measure.smul_apply,
+    Measure.dirac_apply_of_mem (mem_univ _),Measure.dirac_apply_of_mem (mem_univ _),
+    smul_eq_mul,smul_eq_mul,mul_one,mul_one,← ENNReal.ofReal_add (by positivity) (by positivity)]
+  rw [← add_div,add_comm a,div_self (by positivity),ENNReal.ofReal_one]
+
+variable [MeasurableSingletonClass E]
+
+lemma integrable_atoms (a : ℝ) (x y : E) (f : E → ℝ) : Integrable f (atoms a x y) :=
+  ((integrable_dirac enorm_lt_top).smul_measure ENNReal.ofReal_ne_top).add_measure
+    ((integrable_dirac enorm_lt_top).smul_measure ENNReal.ofReal_ne_top)
+
+lemma integral_atoms {a : ℝ} (ha : 0 < a) (x y : E) (f : E → ℝ) :
+    (∫ z, f z ∂(atoms a x y)) = (a*f x + f y)/(1+a) := by
+  unfold atoms
+  rw [integral_add_measure
+    ((integrable_dirac enorm_lt_top).smul_measure ENNReal.ofReal_ne_top)
+    ((integrable_dirac enorm_lt_top).smul_measure ENNReal.ofReal_ne_top),
+    integral_smul_measure,integral_smul_measure,integral_dirac,integral_dirac,
+    ENNReal.toReal_ofReal (by positivity),ENNReal.toReal_ofReal (by positivity),
+    smul_eq_mul,smul_eq_mul]
+  ring
+
+end Atomic
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [MeasurableSpace E] [BorelSpace E]
+
+def firstLaw (a : ℝ) (u : E) := atoms a (-u) (a • u)
+
+namespace Pair
+variable (P : Pair E)
+
+def left : Measure E := firstLaw P.a P.u
+def right : Measure E := atoms P.b P.v (-(P.b • P.v))
+
+lemma left_integral (f : E → ℝ) : (∫ x, f x ∂P.left) = P.X f :=
+  integral_atoms P.ha _ _ _
+
+lemma right_integral (f : E → ℝ) : (∫ x, f x ∂P.right) = P.Y f := by
+  rw [right,integral_atoms P.hb,Y,add_comm (P.b * f P.v)]
+
+lemma left_centered : Centered P.left P.V := by
+  refine ⟨atoms_probability P.ha _ _,integrable_atoms _ _ _ _,?_,
+    fun _ => integrable_atoms _ _ _ _,?_⟩
+  · rw [P.left_integral]
+    exact P.moments.1
+  · intro z
+    rw [P.left_integral]
+    exact (P.centered z).1
+
+lemma right_centered : Centered P.right P.U := by
+  refine ⟨atoms_probability P.hb _ _,integrable_atoms _ _ _ _,?_,
+    fun _ => integrable_atoms _ _ _ _,?_⟩
+  · rw [P.right_integral]
+    exact P.moments.2
+  · intro z
+    rw [P.right_integral]
+    exact (P.centered z).2
+
+theorem zeta_eq [CompleteSpace E] : Laws.zeta P.left P.right = P.zeta := by
+  unfold Laws.zeta zeta testValues values
+  simp only [P.left_integral,P.right_integral]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+lemma dual_lower {p q : E → ℝ} (hp : Feasible p q) : P.H ≤ P.X p + P.Y q := by
+  have h₁ := hp (-P.u) (-(P.b • P.v))
+  have h₂ := hp (-P.u) P.v
+  have h₃ := hp (P.a • P.u) P.v
+  simp only [inner_neg_left,inner_neg_right,real_inner_smul_right,real_inner_smul_left,
+    neg_neg] at h₁ h₂ h₃
+  have ha := P.ha
+  have hb := P.hb
+  unfold H X Y
+  field_simp
+  linarith only [mul_le_mul_of_nonneg_left h₁ (show 0 ≤ 1+P.a by positivity),
+    mul_le_mul_of_nonneg_left h₂ (sub_nonneg.mpr P.hab),
+    mul_le_mul_of_nonneg_left h₃ (show 0 ≤ 1+P.b by positivity)]
+
+end Pair
+end EuclideanRange
+
+/-!
+# The atomic transport cost agrees with the Kantorovich dual value
+-/
+
+namespace EuclideanRange
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+open MeasureTheory Laws Potential
+
+namespace Pair
+
+variable (P : Pair E)
+
+lemma dual_witness : ∃ p q : E → ℝ, Feasible p q ∧ P.X p + P.Y q ≤ P.H := by
+  classical
+  let M := (1+P.b^2)*⟪P.v,P.v⟫
+  let p (x : E) := if x = -P.u ∨ x = P.a • P.u then ⟪x,P.v⟫ else ⟪x,x⟫/2+M
+  let q (y : E) := max ⟪-P.u,y-P.v⟫ (max ⟪P.a • P.u,y-P.v⟫ (⟪y,y⟫/2-M))
+  have ha := P.ha
+  have hb := P.hb
+  have hv := square_nonneg P.v
+  have hh : 0 ≤ ⟪P.u,P.v⟫ := P.huv
+  refine ⟨p,q,?_,?_⟩
+  · intro x y
+    unfold p q
+    split
+    next he =>
+      rw [add_comm ⟪x,P.v⟫,← sub_le_iff_le_add,← inner_sub_right]
+      rcases he with rfl|rfl
+      · exact le_max_left _ _
+      · exact le_max_of_le_right (le_max_left _ _)
+    next =>
+      apply le_trans _ (add_le_add_left (le_max_of_le_right
+        (le_max_right _ (⟪y,y⟫/2-M))) _)
+      have hn := square_nonneg (x-y)
+      rw [inner_sub_left,inner_sub_right,inner_sub_right,real_inner_comm x y] at hn
+      linarith only [hn]
+  · have hp : P.X p = 0 := by
+      unfold X p
+      simp only [true_or, or_true, if_true,inner_neg_left,real_inner_smul_left]
+      ring
+    have hq : q P.v ≤ 0 := by
+      unfold q M
+      rw [sub_self,inner_zero_right,inner_zero_right]
+      exact max_le le_rfl (max_le le_rfl (by nlinarith [mul_nonneg (sq_nonneg P.b) hv]))
+    have ht : q (-(P.b • P.v)) ≤ (1+P.b)*⟪P.u,P.v⟫ := by
+      unfold q M
+      simp only [inner_neg_left,inner_neg_right,inner_sub_right,real_inner_smul_left,
+        real_inner_smul_right]
+      apply max_le (by linarith)
+      apply max_le
+      · nlinarith [mul_nonneg ha.le hh, mul_nonneg hb.le hh,
+          mul_nonneg (mul_pos ha hb).le hh]
+      · nlinarith [mul_nonneg (sq_nonneg P.b) hv,mul_nonneg hb.le hh]
+    rw [hp,zero_add,Y,H,div_le_iff₀ (by positivity : 0 < 1+P.b)]
+    linarith only [ht,mul_nonpos_of_nonneg_of_nonpos hb.le hq]
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+theorem dual_cross : cross P.left P.right = P.H := by
+  have hm : IsLeast (dualValues P.left P.right) P.H := by
+    obtain ⟨p,q,h,h'⟩ := P.dual_witness
+    constructor
+    · refine ⟨p,q,integrable_atoms _ _ _ _,integrable_atoms _ _ _ _,h,?_⟩
+      rw [P.left_integral,P.right_integral]
+      exact le_antisymm h' (P.dual_lower h)
+    · rintro _ ⟨f,g,_,_,hf,rfl⟩
+      rw [P.left_integral,P.right_integral]
+      exact P.dual_lower hf
+  exact hm.csInf_eq
+
+theorem primal_dual : transportSq P.left P.right = P.wSq := by
+  rw [P.left_centered.cost P.right_centered,P.dual_cross,P.wSq_eq]
+
+end Pair
+end EuclideanRange
+
+/-!
+# Attainable distances among all centered probability measures
+-/
+
+namespace EuclideanRange.Laws
+
+open MeasureTheory Potential
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+variable [MeasurableSpace E]
+variable {μ ν : Measure E} {V U h : ℝ}
+
+variable [BorelSpace E] [CompleteSpace E] [FiniteDimensional ℝ E]
+
+def admissible (μ ν : Measure E) (V U h : ℝ) : Prop :=
+  Centered μ V ∧ Centered ν U ∧ transportSq μ ν = V+U-2*h
+
+def partners (μ : Measure E) (V U h : ℝ) : Set ℝ :=
+  {z | ∃ ν, admissible μ ν V U h ∧ zeta μ ν = z}
+
+def possible (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [CompleteSpace E] (V U h : ℝ) : Set ℝ :=
+  {z | ∃ μ : Measure E, z ∈ partners μ V U h}
+
+theorem law_bounds (d : Interior V U h) (hg : admissible μ ν V U h) :
+    zeta μ ν ∈ Icc (lower V U h) (upper V U h) := by
+  obtain ⟨x,y,ht⟩ := hg
+  rw [x.cost y] at ht
+  have he : cross μ ν = h := by linarith only [ht]
+  rw [← he] at d ⊢
+  exact ⟨x.universal_lower y d,x.universal_upper y d⟩
+
+theorem realize_atoms (hd : 2 ≤ Module.finrank ℝ E) {a z : ℝ} {u : E}
+    (d : Interior V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V)
+    (hz : z ∈ Icc (lower V U h) (upper V U h)) :
+    ∃ P : Pair E, P.a = a ∧ P.u = u ∧ P.left = firstLaw a u ∧
+      admissible P.left P.right V U h ∧ zeta P.left P.right = z := by
+  rw [← d.scalar_interval] at hz
+  obtain ⟨k,hk,rfl⟩ := hz
+  have hu : u ≠ 0 := by
+    intro he
+    have hh := d.hv
+    rw [← hv,he,inner_zero_left,mul_zero] at hh
+    exact lt_irrefl _ hh
+  obtain ⟨w,hw,ho⟩ := orthogonal_unit hd hu
+  obtain ⟨P,ha',hu',hV,hU,hH,hK⟩ := direction d ha hv hw ho hk
+  refine ⟨P,ha',hu',?_,⟨?_,?_,?_⟩,?_⟩
+  · rw [Pair.left,ha',hu']
+  · rw [← hV]
+    exact P.left_centered
+  · rw [← hU]
+    exact P.right_centered
+  · rw [P.primal_dual,P.wSq_eq,hV,hU,hH]
+  · rw [P.zeta_eq,P.binary_formula (hH.symm ▸ d.hh)
+      (by rw [hH,hV,hU];exact d.cost_pos),hV,hU,hH,hK]
+
+theorem prescribed_first (hd : 2 ≤ Module.finrank ℝ E) {a : ℝ} {u : E}
+    (d : Interior V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V) :
+    partners (firstLaw a u) V U h = Icc (lower V U h) (upper V U h) := by
+  apply Set.Subset.antisymm
+  · rintro _ ⟨ν,hg,rfl⟩
+    exact law_bounds d hg
+  · intro z hz
+    obtain ⟨P,_,_,hp,hg,he⟩ := realize_atoms hd d ha hv hz
+    rw [← hp]
+    exact ⟨P.right,hg,he⟩
+
+theorem full_range (hd : 2 ≤ Module.finrank ℝ E) (d : Interior V U h) :
+    possible E V U h = Icc (lower V U h) (upper V U h) := by
+  apply Set.Subset.antisymm
+  · rintro _ ⟨μ,ν,hg,rfl⟩
+    exact law_bounds d hg
+  · have hp : 0 < Module.finrank ℝ E := by omega
+    obtain ⟨u,hu⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hp
+    have hq := real_inner_self_pos.mpr hu
+    have ha := div_pos d.hv hq
+    intro z hz
+    refine ⟨firstLaw (V/⟪u,u⟫) u,?_⟩
+    rw [prescribed_first hd d ha (div_mul_cancel₀ _ hq.ne')]
+    exact hz
+
+end EuclideanRange.Laws
+
 #print axioms EuclideanRange.test_iff_taylor
 #print axioms EuclideanRange.hinge_admissible
 #print axioms EuclideanRange.Pair.moments
@@ -990,3 +1732,14 @@ end EuclideanRange
 #print axioms EuclideanRange.Pair.endpoint_upper
 #print axioms EuclideanRange.Pair.endpoint_lower
 #print axioms EuclideanRange.Pair.unique_parameter
+#print axioms EuclideanRange.Potential.separation
+#print axioms EuclideanRange.Interior.tangent
+#print axioms EuclideanRange.Laws.Centered.universal_lower
+#print axioms EuclideanRange.Laws.Centered.universal_upper
+#print axioms EuclideanRange.Pair.zeta_eq
+#print axioms EuclideanRange.Pair.dual_cross
+#print axioms EuclideanRange.Pair.primal_dual
+#print axioms EuclideanRange.Laws.law_bounds
+#print axioms EuclideanRange.Laws.realize_atoms
+#print axioms EuclideanRange.Laws.prescribed_first
+#print axioms EuclideanRange.Laws.full_range
