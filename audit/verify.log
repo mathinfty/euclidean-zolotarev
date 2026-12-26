@@ -1,0 +1,31 @@
+Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)
+Cli 91c18fa62838ad0ab7384c03c9684d99d306e1da
+LeanSearchClient 99657ad92e23804e279f77ea6dbdeebaa1317b98
+Qq dea6a3361fa36d5a13f87333dc506ada582e025c
+aesop 725ac8cd67acd70a7beaf47c3725e23484c1ef50
+batteries 8da40b72fece29b7d3fe3d768bac4c8910ce9bee
+importGraph d768126816be17600904726ca7976b185786e6b9
+mathlib f897ebcf72cd16f89ab4577d0c826cd14afaafc7
+plausible dfd06ebfe8d0e8fa7faba9cb5e5a2e74e7bd2805
+proofwidgets 556caed0eadb7901e068131d1be208dd907d07a2
+Lean flags -j2 -t0 -DwarningAsError=true
+Replay.lean SHA256 4727a22f1222b93887c09468f16a152c30f6dd2cabe70b06eeab9305ae0a7d90
+
+EuclideanRange.lean SHA256 f98e72c300b94aabfeb282ad7ec04716c128698d16d61ad43e05e36b6cc633d8
+Named axiom checks: 9
+'EuclideanRange.test_iff_taylor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.hinge_admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.centered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.Plan.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.stationarity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.orthogonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EuclideanRange.Pair.binary_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+Replayed declarations: 147
+Theorem declarations: 88
+Reachable declarations: 18291
+Transitive axioms: [Quot.sound, Classical.choice, propext]
+PASS
+
+Compilation and kernel replay passed.
