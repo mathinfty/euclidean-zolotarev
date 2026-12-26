@@ -29,18 +29,38 @@ $$
 
 For $h=0$ the distance is $S/2$. The nonzero-cost formula includes $K=1$, which always falls in the second branch.
 
+## Range for a fixed first law
+
+Suppose $E$ is Euclidean of dimension at least two and $0<h<\sqrt{VU}$. Keep the whole first law fixed. Prescribe $U$ and $W_2^2=S-2h$ for the pair. As the two-point partner varies, the range of $\zeta_2$ is precisely the closed interval $[L,B]$, where
+
+$
+L=\begin{cases}
+(V+U-2h)VU/(VU-h^2)-S/2 & \text{if } h<\min(V,U),\\[4pt]
+|V-U|/2 & \text{otherwise},
+\end{cases}
+\qquad B=\frac{\sqrt{S^2-4h^2}}{2}.
+$
+
+Every value has a unique normalized parameter $K$ in $[1,VU/h^2]$. The upper endpoint occurs at $K=1$, when the two ordered mass vectors agree. The lower endpoint occurs at $K=VU/h^2$, when the two supporting lines coincide. This uniqueness concerns $K$. The direction of the second line can vary.
+
+For instance, take $V=U=W_2^2=1$ and the uniform law on $\{(-1,0),(1,0)\}$. A uniform partner on the opposite points $\pm(1/2,\sqrt{3}/2)$ attains $B=\sqrt{3}/2$. A collinear partner with masses $1/5$ and $4/5$ at $(-2,0)$ and $(1/2,0)$ attains $L=1/3$.
+
 ## Proof guide
 
 The transport problem uses all nonnegative two-by-two matrices with the required margins. The test-function problem uses the full gradient condition on the ambient space. For the upper estimate, an auxiliary coupling produces a third variable with conditional means equal to the two original variables. A squared positive part of an affine functional, corrected by a quadratic term, attains the bound. A scalar equation determines the transition between the two branches.
 
 | Step | Lean proof |
 | --- | --- |
-| Sharp Taylor estimate and converse | [`test_iff_taylor`](lean/EuclideanRange.lean#L106) |
-| Admissibility of the test function | [`hinge_admissible`](lean/EuclideanRange.lean#L167) |
-| Minimum transport cost | [`transport`](lean/EuclideanRange.lean#L272) |
-| Upper bound and an attaining function | [`upper`](lean/EuclideanRange.lean#L378), [`sharp`](lean/EuclideanRange.lean#L494) |
-| Scalar reduction | [`stationarity`](lean/EuclideanRange.lean#L572) |
-| Orthogonal and positive inner products | [`orthogonal`](lean/EuclideanRange.lean#L633), [`binary_formula`](lean/EuclideanRange.lean#L641) |
+| Sharp Taylor estimate and converse | [`test_iff_taylor`](lean/EuclideanRange.lean#L108) |
+| Admissibility of the test function | [`hinge_admissible`](lean/EuclideanRange.lean#L169) |
+| Minimum transport cost | [`transport`](lean/EuclideanRange.lean#L274) |
+| Upper bound and an attaining function | [`upper`](lean/EuclideanRange.lean#L380), [`sharp`](lean/EuclideanRange.lean#L496) |
+| Scalar reduction | [`stationarity`](lean/EuclideanRange.lean#L574) |
+| Orthogonal and positive inner products | [`orthogonal`](lean/EuclideanRange.lean#L635), [`binary_formula`](lean/EuclideanRange.lean#L643) |
+| Continuity and strict monotonicity | [`value_continuous`](lean/EuclideanRange.lean#L683), [`value_strict`](lean/EuclideanRange.lean#L709) |
+| Range for a fixed first law | [`fixed_binary_range`](lean/EuclideanRange.lean#L938) |
+| Equality at either endpoint | [`endpoint_upper`](lean/EuclideanRange.lean#L952), [`endpoint_lower`](lean/EuclideanRange.lean#L957) |
+| Uniqueness of the normalized parameter | [`unique_parameter`](lean/EuclideanRange.lean#L962) |
 
 The one-dimensional support problem is treated separately in [The range of the second Zolotarev distance and minimum support sizes](https://github.com/mathinfty/zolotarev-range).
 

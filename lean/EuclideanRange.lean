@@ -8,6 +8,8 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.FunProp
+import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 open scoped RealInnerProductSpace
 open Real Set
@@ -658,6 +660,317 @@ theorem binary_formula (hh : 0 < P.H) (hs : 2*P.H < P.V + P.U) :
 end Pair
 end EuclideanRange
 
+/-!
+# The dependence on the product of odds
+-/
+
+namespace EuclideanRange
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+variable {S h J K : ℝ}
+
+lemma value_join (hh : 0 < h) (hs : 2*h < S) (he : S = (K+1)*h) :
+    K*(S-2*h)/(K-1) - S/2 = √(S^2-4*K*h^2)/2 := by
+  have hp : 1 < K := by nlinarith
+  rw [show S^2-4*K*h^2 = (S-2*h)^2 by rw [he];ring,
+    sqrt_sq (sub_nonneg.mpr hs.le)]
+  have hd := sub_pos.mpr hp
+  field_simp
+  rw [he]
+  ring
+
+theorem value_continuous (hh : 0 < h) (hs : 2*h < S) : Continuous (value S h) := by
+  unfold value
+  refine continuous_if_le (f := fun _ : ℝ => S) (g := fun k => (k+1)*h)
+    continuous_const (by fun_prop) ?_ ?_ (fun _ he => value_join hh hs he)
+  · apply ContinuousOn.sub _ continuousOn_const
+    apply ContinuousOn.div (by fun_prop) (by fun_prop)
+    intro k hk
+    change S ≤ (k+1)*h at hk
+    have : 1 < k := by nlinarith
+    exact sub_ne_zero.mpr this.ne'
+  · exact (show Continuous (fun k => √(S^2-4*k*h^2)/2) by fun_prop).continuousOn
+
+lemma value_before (hh : 0 < h) (hs : 2*h < S) (hk : (K+1)*h < S) :
+    S/2 - h < √(S^2-4*K*h^2)/2 := by
+  have ht : (S-2*h)^2 < S^2-4*K*h^2 := by
+    nlinarith only [mul_pos (sub_pos.mpr hk) hh]
+  have hq := sqrt_lt_sqrt (sq_nonneg _) ht
+  rw [sqrt_sq (sub_nonneg.mpr hs.le)] at hq
+  linarith
+
+lemma value_after (hh : 0 < h) (hs : 2*h < S) (hk : S ≤ (K+1)*h) :
+    K*(S-2*h)/(K-1)-S/2 ≤ S/2-h := by
+  have hp : 1 < K := by nlinarith
+  rw [sub_le_iff_le_add, div_le_iff₀ (sub_pos.mpr hp)]
+  linarith
+
+theorem value_strict (hh : 0 < h) (hs : 2*h < S) : StrictAnti (value S h) := by
+  intro j k hj
+  unfold value
+  split
+  next hk =>
+    split
+    next hj' =>
+      have hp : 1 < j := by nlinarith
+      rw [sub_lt_sub_iff_right, div_lt_div_iff₀ (sub_pos.mpr (hp.trans hj)) (sub_pos.mpr hp)]
+      nlinarith only [mul_pos (sub_pos.mpr hj) (sub_pos.mpr hs)]
+    next hj' =>
+      exact (value_after hh hs hk).trans_lt (value_before hh hs (lt_of_not_ge hj'))
+  next hk =>
+    split
+    next hj' => nlinarith
+    next hj' =>
+      have ht : (S-2*h)^2 < S^2-4*k*h^2 := by
+        nlinarith only [mul_pos (sub_pos.mpr (lt_of_not_ge hk)) hh]
+      apply div_lt_div_of_pos_right _ (by norm_num)
+      apply sqrt_lt_sqrt ((sq_nonneg _).trans ht.le)
+      nlinarith only [mul_pos (sub_pos.mpr hj) (sq_pos_of_pos hh)]
+
+theorem value_image (hh : 0 < h) (hs : 2*h < S) (hk : 1 ≤ K) :
+    value S h '' Icc 1 K = Icc (value S h K) (value S h 1) := by
+  refine Set.Subset.antisymm ?_ (intermediate_value_Icc' hk
+    (value_continuous hh hs).continuousOn)
+  rintro _ ⟨k,hk',rfl⟩
+  exact ⟨(value_strict hh hs).antitone hk'.2, (value_strict hh hs).antitone hk'.1⟩
+
+end EuclideanRange
+
+/-!
+# Endpoints at fixed second moments and optimal cross moment
+-/
+
+namespace EuclideanRange
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+def lower (V U h : ℝ) :=
+  if h < min V U then (V+U-2*h)*(V*U)/(V*U-h^2) - (V+U)/2 else |V-U|/2
+
+def upper (V U h : ℝ) := √((V+U)^2-4*h^2)/2
+
+structure Interior (V U h : ℝ) : Prop where
+  hv : 0 < V
+  hu : 0 < U
+  hh : 0 < h
+  hi : h^2 < V*U
+
+namespace Interior
+variable {V U h : ℝ} (d : Interior V U h)
+include d
+
+lemma cost_pos : 2*h < V+U := by
+  have hp := add_pos d.hv d.hu
+  nlinarith only [hp,d.hh,d.hi,sq_nonneg (V-U)]
+
+lemma length : 1 < V*U/h^2 := (one_lt_div (sq_pos_of_pos d.hh)).mpr d.hi
+
+lemma start : value (V+U) h 1 = upper V U h := by
+  unfold value upper
+  rw [if_neg (by linarith only [d.cost_pos] : ¬V+U ≤ (1+1)*h), mul_one]
+
+lemma finish : value (V+U) h (V*U/h^2) = lower V U h := by
+  have hh := d.hh
+  have hp := d.hi
+  have he : (V*U/h^2+1)*h - (V+U) = (V-h)*(U-h)/h := by
+    field_simp
+    ring
+  unfold lower value
+  by_cases hm : h < min V U
+  · have hq := div_pos (mul_pos (sub_pos.mpr (lt_min_iff.mp hm).1)
+      (sub_pos.mpr (lt_min_iff.mp hm).2)) hh
+    rw [← he] at hq
+    rw [if_pos hm, if_pos (sub_pos.mp hq).le]
+    have hd := sub_pos.mpr d.length
+    have hk := sub_pos.mpr d.hi
+    field_simp
+  · rw [if_neg hm]
+    have hq : (V-h)*(U-h) ≤ 0 := by
+      rw [not_lt, min_le_iff] at hm
+      rcases hm with hm|hm
+      · exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith only [d.cost_pos,hm])
+      · exact mul_nonpos_of_nonneg_of_nonpos (by linarith only [d.cost_pos,hm]) (by linarith)
+    have hj : (V*U/h^2+1)*h ≤ V+U :=
+      sub_nonpos.mp (he.trans_le (div_nonpos_of_nonpos_of_nonneg hq hh.le))
+    have hr : (V+U)^2-4*(V*U/h^2)*h^2 = (V-U)^2 := by field_simp;ring
+    split
+    next ht => rw [value_join hh d.cost_pos (le_antisymm ht hj), hr, sqrt_sq_eq_abs]
+    next => rw [hr, sqrt_sq_eq_abs]
+
+theorem scalar_interval :
+    value (V+U) h '' Icc 1 (V*U/h^2) = Icc (lower V U h) (upper V U h) := by
+  rw [value_image d.hh d.cost_pos d.length.le,d.start,d.finish]
+
+theorem strict : lower V U h < upper V U h := by
+  rw [← d.start,← d.finish]
+  exact value_strict d.hh d.cost_pos d.length
+
+end Interior
+end EuclideanRange
+
+/-!
+# Choosing the support direction
+-/
+
+namespace EuclideanRange
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+variable {V U h a b K : ℝ} {u w : E}
+
+lemma inner_square (x y : E) : ⟪x,y⟫^2 ≤ ⟪x,x⟫*⟪y,y⟫ := by
+  rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, ← mul_pow]
+  exact sq_le_sq.mpr ((abs_real_inner_le_norm x y).trans (le_abs_self _))
+
+lemma orthogonal_choice (hu : 0 < ⟪u,u⟫) (hw : ⟪w,w⟫ = 1) (ho : ⟪u,w⟫ = 0)
+    {M : ℝ} (hM : h^2 ≤ ⟪u,u⟫ * M) :
+    ∃ v : E, ⟪u,v⟫ = h ∧ ⟪v,v⟫ = M := by
+  let c := h/⟪u,u⟫
+  let y := √(M-h^2/⟪u,u⟫)
+  have hy : y^2 = M-h^2/⟪u,u⟫ :=
+    sq_sqrt (sub_nonneg.mpr ((div_le_iff₀ hu).mpr (by rw [mul_comm];exact hM)))
+  refine ⟨c • u + y • w,?_,?_⟩
+  · rw [inner_add_right,real_inner_smul_right,real_inner_smul_right,ho]
+    unfold c
+    field_simp
+    ring
+  · simp only [inner_add_left,inner_add_right,real_inner_smul_left,real_inner_smul_right,
+      real_inner_comm u w,ho,hw]
+    calc
+      _ = c^2 * ⟪u,u⟫ + y^2 := by ring
+      _ = M := by rw [hy];unfold c;field_simp;ring
+
+lemma direction (d : Interior V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V)
+    (hw : ⟪w,w⟫ = 1) (ho : ⟪u,w⟫ = 0) (hk : K ∈ Icc 1 (V*U/h^2)) :
+    ∃ P : Pair E, P.a = a ∧ P.u = u ∧ P.V = V ∧ P.U = U ∧ P.H = h ∧ P.K = K := by
+  let b := K/a
+  have hb : 0 < b := div_pos (zero_lt_one.trans_le hk.1) ha
+  have hab : a*b = K := by unfold b;field_simp
+  have hv' : 0 < ⟪u,u⟫ := pos_of_mul_pos_right (hv.symm ▸ d.hv : 0 < a*⟪u,u⟫) ha.le
+  have hm : h^2 ≤ ⟪u,u⟫ * (U/b) := by
+    have he := (le_div_iff₀ (sq_pos_of_pos d.hh)).mp hk.2
+    rw [← hab, ← hv] at he
+    rw [← mul_div_assoc,le_div_iff₀ hb]
+    apply le_of_mul_le_mul_left _ ha
+    linarith only [he]
+  obtain ⟨v,h₀,h₁⟩ := orthogonal_choice hv' hw ho hm
+  let P : Pair E := ⟨a,b,u,v,ha,hb,hab.symm ▸ hk.1,h₀.symm ▸ d.hh.le⟩
+  refine ⟨P,rfl,rfl,hv,?_,h₀,hab⟩
+  change b * ⟪v,v⟫ = U
+  rw [h₁]
+  field_simp
+
+namespace Pair
+
+variable (P : Pair E)
+
+lemma parameter_bound : P.K * P.H^2 ≤ P.V*P.U := by
+  have h := mul_le_mul_of_nonneg_left (inner_square P.u P.v) P.K_pos.le
+  unfold K at h
+  unfold V U H K
+  linarith only [h]
+
+lemma parameter_mem (hh : 0 < P.H) : P.K ∈ Icc 1 (P.V*P.U/P.H^2) :=
+  ⟨P.hab, (le_div_iff₀ (sq_pos_of_pos hh)).mpr P.parameter_bound⟩
+
+theorem bounds [CompleteSpace E] (d : Interior P.V P.U P.H) :
+    P.zeta ∈ Icc (lower P.V P.U P.H) (upper P.V P.U P.H) := by
+  rw [P.binary_formula d.hh d.cost_pos,← d.scalar_interval]
+  exact mem_image_of_mem _ (P.parameter_mem d.hh)
+
+end Pair
+end EuclideanRange
+
+/-!
+# Fixed first law, prescribed second moments and prescribed transport cost
+-/
+
+namespace EuclideanRange
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+open Module Submodule
+
+lemma orthogonal_unit [FiniteDimensional ℝ E] (hd : 2 ≤ finrank ℝ E)
+    {u : E} (hu : u ≠ 0) : ∃ w : E, ⟪w,w⟫ = 1 ∧ ⟪u,w⟫ = 0 := by
+  let L := Submodule.span ℝ ({u} : Set E)
+  have h1 : finrank ℝ L = 1 := finrank_span_singleton hu
+  have h2 := L.finrank_add_finrank_orthogonal
+  have hp : 0 < finrank ℝ Lᗮ := by omega
+  obtain ⟨w, hw⟩ := finrank_pos_iff_exists_ne_zero.mp hp
+  have hn : 0 < ‖(w:E)‖ := norm_pos_iff.mpr (fun h => hw (Submodule.coe_eq_zero.mp h))
+  have ho : ⟪u,(w:E)⟫ = 0 := (L.mem_orthogonal _).mp w.property u (mem_span_singleton_self _)
+  refine ⟨‖(w:E)‖⁻¹ • (w:E), ?_, ?_⟩
+  · rw [real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hn),
+      inv_mul_cancel₀ hn.ne', one_pow]
+  · rw [real_inner_smul_right, ho, mul_zero]
+
+variable [CompleteSpace E]
+
+/-- Fix the law by its expectations on all functions. Only two values are read. -/
+def law (a : ℝ) (u : E) (f : E → ℝ) := (a*f (-u)+f (a • u))/(1+a)
+
+def fibre (a : ℝ) (u : E) (V U h : ℝ) : Set ℝ :=
+  {z | ∃ P : Pair E, P.X = law a u ∧ P.V = V ∧ P.U = U ∧
+    P.wSq = V+U-2*h ∧ P.zeta = z}
+
+theorem with_direction {V U h a : ℝ} {u w : E}
+    (d : Interior V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V)
+    (hw : ⟪w,w⟫ = 1) (ho : ⟪u,w⟫ = 0) :
+    fibre a u V U h = Icc (lower V U h) (upper V U h) := by
+  apply Set.Subset.antisymm
+  · rintro z ⟨P,_,hV,hU,he,rfl⟩
+    rw [P.wSq_eq,hV,hU] at he
+    have hH : P.H = h := by linarith only [he]
+    rw [← hV,← hU,← hH] at d ⊢
+    exact P.bounds d
+  · rw [← d.scalar_interval]
+    rintro z ⟨k,hk,rfl⟩
+    obtain ⟨P,h₁,h₂,hV,hU,hH,hK⟩ := direction d ha hv hw ho hk
+    refine ⟨P,?_,hV,hU,?_,?_⟩
+    · unfold Pair.X law
+      rw [h₁,h₂]
+    · rw [P.wSq_eq,hV,hU,hH]
+    · rw [P.binary_formula (hH.symm ▸ d.hh) (by rw [hH,hV,hU];exact d.cost_pos),
+        hV,hU,hH,hK]
+
+theorem fixed_binary_range [FiniteDimensional ℝ E] (hd : 2 ≤ finrank ℝ E)
+    {V U h a : ℝ} {u : E} (d : Interior V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V) :
+    fibre a u V U h = Icc (lower V U h) (upper V U h) := by
+  have hu : u ≠ 0 := by
+    intro he
+    have h := d.hv
+    rw [← hv,he,inner_zero_left,mul_zero] at h
+    exact lt_irrefl _ h
+  obtain ⟨w, hw, ho⟩ := orthogonal_unit hd hu
+  exact with_direction d ha hv hw ho
+
+namespace Pair
+variable (P : Pair E)
+
+theorem endpoint_upper (d : Interior P.V P.U P.H) :
+    P.zeta = EuclideanRange.upper P.V P.U P.H ↔ P.K = 1 := by
+  rw [P.binary_formula d.hh d.cost_pos, ← d.start]
+  exact (value_strict d.hh d.cost_pos).injective.eq_iff
+
+theorem endpoint_lower (d : Interior P.V P.U P.H) :
+    P.zeta = lower P.V P.U P.H ↔ P.K * P.H^2 = P.V*P.U := by
+  rw [P.binary_formula d.hh d.cost_pos, ← d.finish,
+    (value_strict d.hh d.cost_pos).injective.eq_iff, eq_div_iff (sq_pos_of_pos d.hh).ne']
+
+theorem unique_parameter {Q : Pair E} (d : Interior P.V P.U P.H)
+    (hv : Q.V = P.V) (hu : Q.U = P.U) (hc : Q.wSq = P.wSq) :
+    Q.zeta = P.zeta ↔ Q.K = P.K := by
+  rw [P.wSq_eq,Q.wSq_eq,hv,hu] at hc
+  have hh : Q.H = P.H := by linarith only [hc]
+  rw [P.binary_formula d.hh d.cost_pos,
+    Q.binary_formula (hh.symm ▸ d.hh) (by rw [hh,hv,hu];exact d.cost_pos),hv,hu,hh]
+  exact (value_strict d.hh d.cost_pos).injective.eq_iff
+
+end Pair
+end EuclideanRange
+
 #print axioms EuclideanRange.test_iff_taylor
 #print axioms EuclideanRange.hinge_admissible
 #print axioms EuclideanRange.Pair.moments
@@ -667,3 +980,13 @@ end EuclideanRange
 #print axioms EuclideanRange.Pair.stationarity
 #print axioms EuclideanRange.Pair.orthogonal
 #print axioms EuclideanRange.Pair.binary_formula
+#print axioms EuclideanRange.value_continuous
+#print axioms EuclideanRange.value_strict
+#print axioms EuclideanRange.Interior.scalar_interval
+#print axioms EuclideanRange.Interior.strict
+#print axioms EuclideanRange.Pair.bounds
+#print axioms EuclideanRange.with_direction
+#print axioms EuclideanRange.fixed_binary_range
+#print axioms EuclideanRange.Pair.endpoint_upper
+#print axioms EuclideanRange.Pair.endpoint_lower
+#print axioms EuclideanRange.Pair.unique_parameter
