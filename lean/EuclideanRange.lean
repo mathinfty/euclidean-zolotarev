@@ -13,6 +13,11 @@ import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Measure.Dirac
+import Mathlib.Analysis.Convex.Cone.Extension
+import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
+import Mathlib.Topology.UrysohnsLemma
 
 open scoped RealInnerProductSpace
 open Real Set
@@ -1713,6 +1718,478 @@ theorem full_range (hd : 2 ≤ Module.finrank ℝ E) (d : Interior V U h) :
 
 end EuclideanRange.Laws
 
+open scoped ENNReal Topology
+open CompactlySupported CompactlySupportedContinuousMap Filter MeasureTheory
+
+namespace EuclideanRange.Laws
+
+/-!
+# From the quadratic dual to an optimal coupling
+
+Extend the projection onto the real coordinate to a positive linear
+functional for the cone below. Its restriction to continuous functions
+with compact support determines a measure on the product space.
+-/
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [MeasurableSpace E] {μ ν : Measure E} {V U : ℝ}
+
+namespace Centered
+variable (x : Centered μ V) (y : Centered ν U)
+include x y
+
+lemma scaled_dual {a b : E → ℝ} (ha : Integrable a μ) (hb : Integrable b ν)
+    {t : ℝ} (ht : 0 ≤ t) (h : ∀ u v, t*⟪u,v⟫ ≤ a u + b v) :
+    t*cross μ ν ≤ (∫ u, a u ∂μ) + ∫ v, b v ∂ν := by
+  rcases ht.eq_or_lt with h0|ht
+  · letI := x.prob
+    letI := y.prob
+    have hi (u : E) : -(∫ v, b v ∂ν) ≤ a u := by
+      have hh := integral_mono (integrable_const (μ := ν) (0:ℝ))
+        ((integrable_const (μ := ν) (a u)).add hb)
+        (fun v => by simpa [← h0] using h u v)
+      simp only [Pi.add_apply] at hh
+      rw [integral_add (integrable_const _) hb,integral_const,integral_const,
+        measureReal_univ_eq_one,one_smul,one_smul] at hh
+      linarith
+    have hq := integral_mono (integrable_const (μ := μ) (-(∫ v, b v ∂ν))) ha hi
+    rw [integral_const,measureReal_univ_eq_one,one_smul] at hq
+    rw [← h0, zero_mul]
+    linarith
+  · have hd : (∫ u, a u/t ∂μ) + (∫ v, b v/t ∂ν) ∈ dualValues μ ν := by
+      refine ⟨fun u => a u/t, fun v => b v/t, ha.div_const _, hb.div_const _, ?_, rfl⟩
+      intro u v
+      rw [← add_div,le_div_iff₀ ht,mul_comm]
+      exact h u v
+    have hc := csInf_le (x.dual_bounded y) hd
+    rw [integral_div,integral_div,← add_div,le_div_iff₀ ht,mul_comm] at hc
+    exact hc
+
+end Centered
+
+namespace Duality
+
+variable (μ ν)
+
+def cone : ConvexCone ℝ (C_c(E × E, ℝ) × ℝ) where
+  carrier := {p | ∃ (a b : E → ℝ) (t : ℝ),
+    Integrable a μ ∧ Integrable b ν ∧ 0 ≤ t ∧
+    (∀ u v, t*⟪u,v⟫ ≤ a u + b v + p.1 (u,v)) ∧
+    (∫ u, a u ∂μ) + (∫ v, b v ∂ν) ≤ p.2 + t*cross μ ν}
+  add_mem' := by
+    rintro p ⟨a,b,t,ha,hb,ht,h,hc⟩ q ⟨c,d,s,hc',hd,hs,h',hc''⟩
+    refine ⟨fun u => a u+c u,fun v => b v+d v,t+s,ha.add hc',hb.add hd,
+      add_nonneg ht hs,?_,?_⟩
+    · intro u v
+      change _ ≤ _ + (p.1 (u,v) + q.1 (u,v))
+      linarith only [h u v,h' u v]
+    · rw [integral_add ha hc',integral_add hb hd,Prod.snd_add]
+      linarith only [hc,hc'']
+  smul_mem' := by
+    rintro k hk p ⟨a,b,t,ha,hb,ht,h,hc⟩
+    refine ⟨fun u => k*a u,fun v => k*b v,k*t,ha.const_mul _,hb.const_mul _,
+      mul_nonneg hk.le ht,?_,?_⟩
+    · intro u v
+      change _ ≤ _ + k*p.1 (u,v)
+      linarith only [mul_le_mul_of_nonneg_left (h u v) hk.le]
+    · rw [integral_const_mul,integral_const_mul]
+      change _ ≤ k*p.2 + _
+      linarith only [mul_le_mul_of_nonneg_left hc hk.le]
+
+def Dominated (L : C_c(E × E, ℝ) →ₚ[ℝ] ℝ) : Prop :=
+  ∀ (f : C_c(E × E, ℝ)) (a b : E → ℝ) (t : ℝ),
+    Integrable a μ → Integrable b ν → 0 ≤ t →
+    (∀ u v, f (u,v) ≤ a u + b v - t*⟪u,v⟫) →
+    L f ≤ (∫ u, a u ∂μ) + (∫ v, b v ∂ν) - t*cross μ ν
+
+variable {μ ν}
+
+theorem extend (x : Centered μ V) (y : Centered ν U) :
+    ∃ L, Dominated μ ν L := by
+  letI := x.prob
+  letI := y.prob
+  let F := C_c(E × E, ℝ)
+  let p := (LinearMap.snd ℝ F ℝ).toPMap (LinearMap.ker (LinearMap.fst ℝ F ℝ))
+  have hp : ∀ z : p.domain, (z.val ∈ cone μ ν) → 0 ≤ p z := by
+    rintro ⟨⟨f,r⟩,hf⟩ ⟨a,b,t,ha,hb,ht,h,hc⟩
+    change f = (0 : C_c(E × E, ℝ)) at hf
+    change 0 ≤ r
+    change _ ≤ r + _ at hc
+    have hv := x.scaled_dual y ha hb ht (fun u v => by
+      have hv := h u v
+      change _ ≤ _ + f (u,v) at hv
+      rw [hf] at hv
+      change _ ≤ _ + (0:ℝ) at hv
+      simpa using hv)
+    linarith
+  have hd : ∀ z : F × ℝ, ∃ w : p.domain, w.val + z ∈ cone μ ν := by
+    rintro ⟨f,r⟩
+    obtain ⟨c,hc⟩ := (-f).continuous.bddAbove_range_of_hasCompactSupport (-f).hasCompactSupport
+    refine ⟨⟨(0,c-r),by exact LinearMap.mem_ker.mpr rfl⟩,fun _ => c,fun _ => 0,0,
+      integrable_const _,integrable_const _,le_rfl,?_,?_⟩
+    · intro u v
+      have hi : -f (u,v) ≤ c := hc ⟨(u,v),rfl⟩
+      change _ ≤ c + 0 + (0 + f (u,v))
+      linarith
+    · change _ ≤ c-r+r+_
+      simp
+  obtain ⟨g,hg,hpos⟩ := riesz_extension (cone μ ν) p hp hd
+  let l : C_c(E × E, ℝ) →ₗ[ℝ] ℝ := g.comp (LinearMap.inl ℝ F ℝ)
+  have hsplit (f : C_c(E × E, ℝ)) (r : ℝ) : g (f,r) = l f + r := by
+    have hh : g (0,r) = r := hg ⟨(0,r),LinearMap.mem_ker.mpr rfl⟩
+    change g (f,r) = g (f,0) + r
+    calc
+      g (f,r) = g ((f,0)+(0,r)) := by simp
+      _ = g (f,0)+r := by rw [map_add,hh]
+  have hmono : ∀ f, 0 ≤ f → 0 ≤ l f := by
+    intro f hf
+    apply hpos (f,0)
+    refine ⟨fun _ => 0,fun _ => 0,0,integrable_const _,integrable_const _,le_rfl,?_,?_⟩
+    · intro u v
+      simpa using (show 0 ≤ f (u,v) from hf (u,v))
+    · simp
+  refine ⟨PositiveLinearMap.mk₀ l hmono,?_⟩
+  intro f a b t ha hb ht h
+  let r := (∫ u, a u ∂μ) + (∫ v, b v ∂ν) - t*cross μ ν
+  have hc : (-f,r) ∈ cone μ ν := by
+    refine ⟨a,b,t,ha,hb,ht,?_,?_⟩
+    · intro u v
+      change _ ≤ _ + -f (u,v)
+      linarith only [h u v]
+    · change _ ≤ r + _
+      exact (sub_add_cancel _ _).symm.le
+  have hm := hpos _ hc
+  rw [hsplit,map_neg] at hm
+  change l f ≤ r
+  linarith
+
+end Duality
+end EuclideanRange.Laws
+
+namespace EuclideanRange.Laws
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [MeasurableSpace E] {μ ν : Measure E} {V U : ℝ}
+
+namespace Duality
+
+/-!
+# Recovering a finite measure from the extension
+-/
+
+variable [BorelSpace E] [FiniteDimensional ℝ E]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+lemma cutoffs : ∃ φ : ℕ → C_c(E × E, ℝ), (∀ n z, φ n z ∈ Icc 0 1) ∧
+    ∀ n : ℕ, ∀ z : E × E, ‖z‖ ≤ (n:ℝ) → φ n z = 1 := by
+  have aux (n : ℕ) : ∃ f : C_c(E × E, ℝ), (∀ z, f z ∈ Icc 0 1) ∧
+      ∀ z : E × E, ‖z‖ ≤ (n:ℝ) → f z = 1 := by
+    obtain ⟨f,hf,_,hc,h⟩ := exists_continuous_one_zero_of_isCompact
+      (isCompact_closedBall (0:E × E) (n:ℝ)) isClosed_empty (disjoint_empty _)
+    exact ⟨⟨f,hc⟩,h,fun z hz => hf (by simpa using hz : z ∈ Metric.closedBall 0 (n:ℝ))⟩
+  choose φ h h' using aux
+  exact ⟨φ,h,h'⟩
+
+variable {L : C_c(E × E, ℝ) →ₚ[ℝ] ℝ}
+variable (x : Centered μ V) (y : Centered ν U) (d : Dominated μ ν L)
+include x y d
+
+theorem finite : IsFiniteMeasure (RealRMK.rieszMeasure L) := by
+  letI := x.prob
+  letI := y.prob
+  obtain ⟨φ,hφ,hball⟩ := cutoffs (E := E)
+  have hm : Monotone (fun n : ℕ => Metric.closedBall (0:E × E) (n:ℝ)) :=
+    fun _ _ h => Metric.closedBall_subset_closedBall (Nat.cast_le.mpr h)
+  constructor
+  rw [← Metric.iUnion_closedBall_nat (0 : E × E),hm.measure_iUnion]
+  refine lt_of_le_of_lt (b := 1) (iSup_le fun n => ?_) ENNReal.one_lt_top
+  have hi := d (φ n) (fun _ => 1) (fun _ => 0) 0 (integrable_const _) (integrable_const _)
+    le_rfl (fun u v => by simpa using (hφ n (u,v)).2)
+  have hle : L (φ n) ≤ 1 := by simpa using hi
+  apply (RealRMK.rieszMeasure_le_of_eq_one L (f := φ n) (fun z => (hφ n z).1)
+    (isCompact_closedBall _ _) (fun z hz => hball n z (by simpa using hz))).trans
+  exact (ENNReal.ofReal_le_ofReal hle).trans (by simp)
+
+omit x y d [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
+lemma tail {z : E × E} {n : ℕ} {δ M : ℝ} (hd : 0 < δ)
+    (hn : max 1 (M/δ) ≤ (n:ℝ)) (hz : (n:ℝ) ≤ ‖z‖) :
+    M ≤ δ*(quad z.1 + quad z.2) := by
+  have hh := hn.trans hz
+  have hi : M ≤ δ*‖z‖ := by
+    rw [mul_comm,← div_le_iff₀ hd]
+    exact (le_max_right _ _).trans hh
+  have hg : 1 ≤ ‖z‖ := (le_max_left _ _).trans hh
+  apply hi.trans
+  apply mul_le_mul_of_nonneg_left _ hd.le
+  have hq : ‖z‖ ≤ ‖z‖^2 := by nlinarith
+  apply hq.trans
+  rw [Prod.norm_def,quad,quad,real_inner_self_eq_norm_sq,real_inner_self_eq_norm_sq]
+  rcases le_total ‖z.1‖ ‖z.2‖ with h|h
+  · rw [max_eq_right h]
+    linarith [sq_nonneg ‖z.1‖]
+  · rw [max_eq_left h]
+    linarith [sq_nonneg ‖z.2‖]
+
+theorem bound {f : E × E → ℝ} {M : ℝ} (hc : Continuous f)
+    (hi : Integrable f (RealRMK.rieszMeasure L)) (hM : ∀ z, -M ≤ f z)
+    {a b : E → ℝ} {t : ℝ} (ha : Integrable a μ) (hb : Integrable b ν)
+    (ht : 0 ≤ t) (h : ∀ u v, f (u,v) ≤ a u + b v - t*⟪u,v⟫) :
+    (∫ z, f z ∂RealRMK.rieszMeasure L) ≤
+      (∫ u, a u ∂μ) + (∫ v, b v ∂ν) - t*cross μ ν := by
+  obtain ⟨φ,hφ,hball⟩ := cutoffs (E := E)
+  let F (n : ℕ) : C_c(E × E, ℝ) :=
+    ⟨⟨fun z => f z * φ n z,hc.mul (φ n).continuous⟩,(φ n).hasCompactSupport.mul_left⟩
+  have lim : Tendsto (fun n => ∫ z, F n z ∂RealRMK.rieszMeasure L) atTop
+      (𝓝 (∫ z, f z ∂RealRMK.rieszMeasure L)) := by
+    apply tendsto_integral_of_dominated_convergence (fun z => ‖f z‖)
+      (fun n => (F n).continuous.aestronglyMeasurable) hi.norm
+    · intro n
+      filter_upwards with z
+      change ‖f z * φ n z‖ ≤ _
+      rw [norm_mul,Real.norm_eq_abs (φ n z),abs_of_nonneg (hφ n z).1]
+      exact mul_le_of_le_one_right (norm_nonneg _) (hφ n z).2
+    · filter_upwards with z
+      apply tendsto_const_nhds.congr'
+      filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop ‖z‖)] with n hn
+      change f z = f z * φ n z
+      rw [hball n z hn,mul_one]
+  by_contra! hlt
+  obtain ⟨δ,hδ,hδ'⟩ := exists_pos_mul_lt (sub_pos.mpr hlt) (V+U)
+  have aux : (∫ z, f z ∂RealRMK.rieszMeasure L) ≤
+      (∫ u, a u ∂μ) + (∫ v, b v ∂ν) - t*cross μ ν + (V+U)*δ := by
+    apply le_of_tendsto lim
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually
+      (eventually_ge_atTop (max 1 (M/δ)))] with n hn
+    rw [RealRMK.integral_rieszMeasure]
+    have he (u v : E) : F n (u,v) ≤ (a u + δ*quad u) + (b v + δ*quad v) - t*⟪u,v⟫ := by
+      have hu : 0 ≤ δ*quad u := mul_nonneg hδ.le (square_nonneg _)
+      have hv : 0 ≤ δ*quad v := mul_nonneg hδ.le (square_nonneg _)
+      change f (u,v) * φ n (u,v) ≤ _
+      rcases le_total ‖(u,v)‖ (n:ℝ) with hle|hge
+      · rw [hball n (u,v) hle,mul_one]
+        linarith only [h u v,hu,hv]
+      have htail : M ≤ δ*(quad u + quad v) := tail hδ hn hge
+      rcases le_total 0 (f (u,v)) with hp|hm
+      · linarith only [h u v,hu,hv,mul_le_of_le_one_right hp (hφ n (u,v)).2]
+      · linarith only [h u v,hM (u,v),htail,mul_nonpos_of_nonpos_of_nonneg hm (hφ n (u,v)).1]
+    have hr := d (F n) (fun u => a u + δ*quad u) (fun v => b v + δ*quad v) t
+      (ha.add (x.second.const_mul δ)) (hb.add (y.second.const_mul δ)) ht he
+    rw [integral_add ha (x.second.const_mul δ),integral_add hb (y.second.const_mul δ),
+      integral_const_mul,integral_const_mul,x.moment,y.moment] at hr
+    linarith only [hr]
+  linarith only [aux,hδ']
+
+end Duality
+end EuclideanRange.Laws
+
+namespace EuclideanRange.Laws
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [MeasurableSpace E] {μ ν : Measure E} {V U : ℝ}
+
+/-!
+# Prescribed marginals and quadratic costs
+-/
+
+/-- A Borel probability measure on the product with specified marginals. -/
+structure Coupling (μ ν : Measure E) (γ : Measure (E × E)) : Prop where
+  prob : IsProbabilityMeasure γ
+  first : γ.map Prod.fst = μ
+  second : γ.map Prod.snd = ν
+
+def costValues (μ ν : Measure E) : Set ℝ :=
+  {r | ∃ γ : Measure (E × E), Coupling μ ν γ ∧ (∫ z, ‖z.1-z.2‖^2 ∂γ) = r}
+
+def wassersteinSq (μ ν : Measure E) : ℝ := sInf (costValues μ ν)
+
+namespace Duality
+
+variable [BorelSpace E] [FiniteDimensional ℝ E]
+variable {L : C_c(E × E, ℝ) →ₚ[ℝ] ℝ}
+variable (x : Centered μ V) (y : Centered ν U) (d : Dominated μ ν L)
+include x y d
+
+lemma separated (a b : BoundedContinuousFunction E ℝ) :
+    (∫ z, a z.1 + b z.2 ∂RealRMK.rieszMeasure L) =
+    (∫ u, a u ∂μ) + (∫ v, b v ∂ν) := by
+  letI := x.prob
+  letI := y.prob
+  letI := finite x y d
+  let f (z : E × E) := a z.1 + b z.2
+  have hcont : Continuous f :=
+    (a.continuous.comp continuous_fst).add (b.continuous.comp continuous_snd)
+  have hi : Integrable f (RealRMK.rieszMeasure L) :=
+    ((a.integrable ((RealRMK.rieszMeasure L).map Prod.fst)).comp_measurable measurable_fst).add
+      ((b.integrable ((RealRMK.rieszMeasure L).map Prod.snd)).comp_measurable measurable_snd)
+  have hm (z : E × E) : |f z| ≤ ‖a‖ + ‖b‖ := by
+    rw [← Real.norm_eq_abs]
+    exact (norm_add_le _ _).trans (add_le_add (a.norm_coe_le_norm _) (b.norm_coe_le_norm _))
+  apply le_antisymm
+  · have hu := bound x y d hcont hi (fun z => (abs_le.mp (hm z)).1)
+      (a.integrable μ) (b.integrable ν) (show (0:ℝ) ≤ 0 from le_rfl)
+      (fun u v => by simp [f])
+    simpa [f] using hu
+  · have hl := bound x y d hcont.neg hi.neg (M := ‖a‖ + ‖b‖)
+      (fun z => neg_le_neg (abs_le.mp (hm z)).2)
+      (a.integrable μ).neg (b.integrable ν).neg (show (0:ℝ) ≤ 0 from le_rfl)
+      (fun u v => by simp only [Pi.neg_apply,f,zero_mul,sub_zero]; linarith)
+    simp only [Pi.neg_apply,integral_neg,zero_mul,sub_zero] at hl
+    change _ ≤ ∫ z, f z ∂RealRMK.rieszMeasure L
+    linarith
+
+theorem marginals : Coupling μ ν (RealRMK.rieszMeasure L) := by
+  letI := x.prob
+  letI := y.prob
+  letI := finite x y d
+  have h₁ : (RealRMK.rieszMeasure L).map Prod.fst = μ := by
+    apply ext_of_forall_integral_eq_of_IsFiniteMeasure
+    intro a
+    rw [integral_map measurable_fst.aemeasurable a.continuous.aestronglyMeasurable]
+    simpa using separated x y d a 0
+  have h₂ : (RealRMK.rieszMeasure L).map Prod.snd = ν := by
+    apply ext_of_forall_integral_eq_of_IsFiniteMeasure
+    intro b
+    rw [integral_map measurable_snd.aemeasurable b.continuous.aestronglyMeasurable]
+    simpa using separated x y d 0 b
+  refine ⟨⟨?_⟩,h₁,h₂⟩
+  have hm := congrArg (fun p : Measure E => p univ) h₁
+  simpa [Measure.map_apply measurable_fst MeasurableSet.univ] using hm
+
+end Duality
+
+namespace Coupling
+
+variable {γ : Measure (E × E)}
+variable (c : Coupling μ ν γ)
+include c
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
+lemma marginal {a b : E → ℝ} (ha : Integrable a μ) (hb : Integrable b ν) :
+    Integrable (fun z : E × E => a z.1 + b z.2) γ ∧
+    (∫ z, a z.1 + b z.2 ∂γ) = (∫ u, a u ∂μ) + ∫ v, b v ∂ν := by
+  rw [← c.first] at ha ⊢
+  rw [← c.second] at hb ⊢
+  have ha' : Integrable (fun z : E × E => a z.1) γ := ha.comp_measurable measurable_fst
+  have hb' : Integrable (fun z : E × E => b z.2) γ := hb.comp_measurable measurable_snd
+  refine ⟨ha'.add hb',?_⟩
+  rw [integral_add ha' hb',integral_map measurable_fst.aemeasurable ha.aestronglyMeasurable,
+    integral_map measurable_snd.aemeasurable hb.aestronglyMeasurable]
+
+lemma cost_integrable [BorelSpace E] [SecondCountableTopology E] (x : Centered μ V) (y : Centered ν U) :
+    Integrable (fun z : E × E => ‖z.1-z.2‖^2) γ := by
+  have hi := (c.marginal x.second y.second).1.const_mul (2:ℝ)
+  have hc : Continuous (fun z : E × E => ‖z.1-z.2‖^2) :=
+    (continuous_fst.sub continuous_snd).norm.pow 2
+  refine hi.mono' hc.aestronglyMeasurable (ae_of_all γ ?_)
+  intro z
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _),quad,quad,
+    real_inner_self_eq_norm_sq,real_inner_self_eq_norm_sq]
+  have hh := norm_sub_le z.1 z.2
+  nlinarith [norm_nonneg (z.1-z.2),sq_nonneg (‖z.1‖-‖z.2‖)]
+
+theorem dual_le [BorelSpace E] [SecondCountableTopology E] (x : Centered μ V) (y : Centered ν U) :
+    transportSq μ ν ≤ ∫ z, ‖z.1-z.2‖^2 ∂γ := by
+  have h : (V+U-(∫ z, ‖z.1-z.2‖^2 ∂γ))/2 ≤ cross μ ν := by
+    apply le_csInf (x.dual_nonempty y)
+    rintro _ ⟨a,b,ha,hb,h,rfl⟩
+    obtain ⟨hq,hq'⟩ := c.marginal x.second y.second
+    obtain ⟨hm,hm'⟩ := c.marginal ha hb
+    have hp : ∀ z : E × E, quad z.1 + quad z.2 - 2*(a z.1+b z.2) ≤ ‖z.1-z.2‖^2 := by
+      intro z
+      rw [← real_inner_self_eq_norm_sq,inner_sub_left,inner_sub_right,inner_sub_right,
+        real_inner_comm z.1 z.2,quad,quad]
+      linarith only [h z.1 z.2]
+    have he := integral_mono (hq.sub (hm.const_mul 2)) (c.cost_integrable x y) hp
+    simp only [Pi.sub_apply] at he
+    rw [integral_sub hq (hm.const_mul 2),integral_const_mul,hq',hm',x.moment,y.moment] at he
+    linarith
+  rw [x.cost y]
+  linarith
+
+end Coupling
+
+end EuclideanRange.Laws
+
+namespace EuclideanRange.Laws
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [MeasurableSpace E] {μ ν : Measure E} {V U : ℝ}
+
+/-!
+# The minimum over couplings and the Euclidean range theorem
+-/
+
+variable [BorelSpace E] [FiniteDimensional ℝ E]
+
+/-- Quadratic Kantorovich duality, including attainment on the coupling side. -/
+theorem Centered.minimum (x : Centered μ V) (y : Centered ν U) :
+    IsLeast (costValues μ ν) (transportSq μ ν) := by
+  obtain ⟨L,d⟩ := Duality.extend x y
+  let γ := RealRMK.rieszMeasure L
+  have c : Coupling μ ν γ := Duality.marginals x y d
+  constructor
+  · refine ⟨γ,c,le_antisymm ?_ (c.dual_le x y)⟩
+    have hc : Continuous (fun z : E × E => ‖z.1-z.2‖^2) :=
+      (continuous_fst.sub continuous_snd).norm.pow 2
+    have he (u v : E) : ‖u-v‖^2 ≤ quad u + quad v - 2*⟪u,v⟫ := by
+      rw [← real_inner_self_eq_norm_sq,inner_sub_left,inner_sub_right,inner_sub_right,
+        real_inner_comm u v,quad,quad]
+      apply le_of_eq
+      ring
+    exact Duality.bound x y d hc (c.cost_integrable x y)
+      (M := 0) (fun z => by rw [neg_zero]; exact sq_nonneg _)
+      x.second y.second (by norm_num : (0:ℝ) ≤ 2) he
+  · rintro _ ⟨ρ,hρ,rfl⟩
+    exact hρ.dual_le x y
+
+theorem Centered.wasserstein_eq (x : Centered μ V) (y : Centered ν U) :
+    wassersteinSq μ ν = transportSq μ ν :=
+  (x.minimum y).csInf_eq
+
+variable [CompleteSpace E] {h : ℝ}
+
+/-- The range using only the infimum over Borel probability couplings. -/
+def couplingRange (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [CompleteSpace E] (V U h : ℝ) : Set ℝ :=
+  {z | ∃ μ ν : Measure E, Centered μ V ∧ Centered ν U ∧
+     wassersteinSq μ ν = V+U-2*h ∧ zeta μ ν = z}
+
+theorem coupling_range (hd : 2 ≤ Module.finrank ℝ E) (d : Interior V U h) :
+    couplingRange E V U h = Icc (lower V U h) (upper V U h) := by
+  rw [← full_range hd d]
+  ext z
+  constructor
+  · rintro ⟨μ,ν,x,y,hc,hz⟩
+    rw [x.wasserstein_eq y] at hc
+    exact ⟨μ,ν,⟨x,y,hc⟩,hz⟩
+  · rintro ⟨μ,ν,⟨x,y,hc⟩,hz⟩
+    exact ⟨μ,ν,x,y,(x.wasserstein_eq y).trans hc,hz⟩
+
+theorem coupling_prescribed (hd : 2 ≤ Module.finrank ℝ E) {a : ℝ} {u : E}
+    (d : Interior V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V) :
+    {z | ∃ ν : Measure E, Centered (firstLaw a u) V ∧ Centered ν U ∧
+       wassersteinSq (firstLaw a u) ν = V+U-2*h ∧ zeta (firstLaw a u) ν = z} =
+       Icc (lower V U h) (upper V U h) := by
+  rw [← prescribed_first hd d ha hv]
+  ext z
+  constructor
+  · rintro ⟨ν,x,y,hc,hz⟩
+    rw [x.wasserstein_eq y] at hc
+    exact ⟨ν,⟨x,y,hc⟩,hz⟩
+  · rintro ⟨ν,⟨x,y,hc⟩,hz⟩
+    exact ⟨ν,x,y,(x.wasserstein_eq y).trans hc,hz⟩
+
+theorem coupling_atoms (hd : 2 ≤ Module.finrank ℝ E) {a z : ℝ} {u : E}
+    (d : Interior V U h) (ha : 0 < a) (hv : a*⟪u,u⟫ = V)
+    (hz : z ∈ Icc (lower V U h) (upper V U h)) :
+    ∃ P : Pair E, P.a = a ∧ P.u = u ∧ P.left = firstLaw a u ∧
+      Centered P.left V ∧ Centered P.right U ∧
+      wassersteinSq P.left P.right = V+U-2*h ∧ zeta P.left P.right = z := by
+  obtain ⟨P,he,he',hl,⟨x,y,hc⟩,hh⟩ := realize_atoms hd d ha hv hz
+  exact ⟨P,he,he',hl,x,y,(x.wasserstein_eq y).trans hc,hh⟩
+
+end EuclideanRange.Laws
+
 #print axioms EuclideanRange.test_iff_taylor
 #print axioms EuclideanRange.hinge_admissible
 #print axioms EuclideanRange.Pair.moments
@@ -1743,3 +2220,12 @@ end EuclideanRange.Laws
 #print axioms EuclideanRange.Laws.realize_atoms
 #print axioms EuclideanRange.Laws.prescribed_first
 #print axioms EuclideanRange.Laws.full_range
+#print axioms EuclideanRange.Laws.Duality.extend
+#print axioms EuclideanRange.Laws.Duality.bound
+#print axioms EuclideanRange.Laws.Duality.marginals
+#print axioms EuclideanRange.Laws.Coupling.dual_le
+#print axioms EuclideanRange.Laws.Centered.minimum
+#print axioms EuclideanRange.Laws.Centered.wasserstein_eq
+#print axioms EuclideanRange.Laws.coupling_range
+#print axioms EuclideanRange.Laws.coupling_prescribed
+#print axioms EuclideanRange.Laws.coupling_atoms

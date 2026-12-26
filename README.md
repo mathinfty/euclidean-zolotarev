@@ -53,16 +53,16 @@ For two-point laws the transport problem uses all nonnegative two-by-two matrice
 
 | Step | Lean proof |
 | --- | --- |
-| Sharp Taylor estimate and converse | [`test_iff_taylor`](lean/EuclideanRange.lean#L112) |
-| Admissibility of the test function | [`hinge_admissible`](lean/EuclideanRange.lean#L173) |
-| Minimum transport cost | [`transport`](lean/EuclideanRange.lean#L278) |
-| Upper bound and an attaining function | [`upper`](lean/EuclideanRange.lean#L384), [`sharp`](lean/EuclideanRange.lean#L500) |
-| Scalar reduction | [`stationarity`](lean/EuclideanRange.lean#L578) |
-| Orthogonal and positive inner products | [`orthogonal`](lean/EuclideanRange.lean#L639), [`binary_formula`](lean/EuclideanRange.lean#L647) |
-| Continuity and strict monotonicity | [`value_continuous`](lean/EuclideanRange.lean#L687), [`value_strict`](lean/EuclideanRange.lean#L713) |
-| Range for a fixed first law | [`fixed_binary_range`](lean/EuclideanRange.lean#L942) |
-| Equality at either endpoint | [`endpoint_upper`](lean/EuclideanRange.lean#L956), [`endpoint_lower`](lean/EuclideanRange.lean#L961) |
-| Uniqueness of the normalized parameter | [`unique_parameter`](lean/EuclideanRange.lean#L966) |
+| Sharp Taylor estimate and converse | [`test_iff_taylor`](lean/EuclideanRange.lean#L117) |
+| Admissibility of the test function | [`hinge_admissible`](lean/EuclideanRange.lean#L178) |
+| Minimum transport cost | [`transport`](lean/EuclideanRange.lean#L283) |
+| Upper bound and an attaining function | [`upper`](lean/EuclideanRange.lean#L389), [`sharp`](lean/EuclideanRange.lean#L505) |
+| Scalar reduction | [`stationarity`](lean/EuclideanRange.lean#L583) |
+| Orthogonal and positive inner products | [`orthogonal`](lean/EuclideanRange.lean#L644), [`binary_formula`](lean/EuclideanRange.lean#L652) |
+| Continuity and strict monotonicity | [`value_continuous`](lean/EuclideanRange.lean#L692), [`value_strict`](lean/EuclideanRange.lean#L718) |
+| Range for a fixed first law | [`fixed_binary_range`](lean/EuclideanRange.lean#L947) |
+| Equality at either endpoint | [`endpoint_upper`](lean/EuclideanRange.lean#L961), [`endpoint_lower`](lean/EuclideanRange.lean#L966) |
+| Uniqueness of the normalized parameter | [`unique_parameter`](lean/EuclideanRange.lean#L971) |
 
 The one-dimensional support problem is treated separately in [The range of the second Zolotarev distance and minimum support sizes](https://github.com/mathinfty/zolotarev-range).
 
@@ -70,16 +70,23 @@ The one-dimensional support problem is treated separately in [The range of the s
 
 In finite dimensions, $V$ and $U$ are the traces of the two covariance matrices. The proof uses a scaled midpoint estimate for the upper bound and a quadratic envelope of a convex function for the lower bound. It then realizes every intermediate value and both endpoints by atomic measures.
 
-For general Borel laws the formalization uses the [Kantorovich dual definition](lean/EuclideanRange.lean#L1223) of the quadratic transport cost. The identification with the infimum over couplings uses the classical Kantorovich duality theorem, as in [Villani, *Optimal Transport: Old and New*, Theorem 5.10(i)](https://doi.org/10.1007/978-3-540-71050-9). This identification for general measures is external to the Lean file. For two-point laws both problems and the equality of their values are proved in Lean.
+The [squared Wasserstein cost](lean/EuclideanRange.lean#L1995) is the infimum of the integral of the squared distance over all probability measures on the product with the two specified marginals. The file proves that this infimum is attained and equals the [dual value](lean/EuclideanRange.lean#L1228). It then states the range theorem with the coupling definition.
+
+The proof of quadratic Kantorovich duality for this setting uses the Riesz extension theorem on a cone of compactly supported continuous functions with an extra real coordinate. Riesz–Markov–Kakutani representation gives a measure. A cutoff argument recovers the two marginals and the transport cost. For the classical theorem see [Villani, *Optimal Transport: Old and New*, Theorem 5.10(i)](https://doi.org/10.1007/978-3-540-71050-9).
 
 | Step | Lean proof |
 | --- | --- |
-| Construction of a smooth test | [`separation`](lean/EuclideanRange.lean#L1092) |
-| Upper and lower bounds | [`universal_upper`](lean/EuclideanRange.lean#L1380), [`universal_lower`](lean/EuclideanRange.lean#L1437) |
-| Equality of the atomic primal and dual costs | [`primal_dual`](lean/EuclideanRange.lean#L1626) |
-| Construction of a two-point partner | [`realize_atoms`](lean/EuclideanRange.lean#L1665) |
-| All partners of a fixed two-point law | [`prescribed_first`](lean/EuclideanRange.lean#L1689) |
-| Range over all centered laws | [`full_range`](lean/EuclideanRange.lean#L1700) |
+| Construction of a smooth test | [`separation`](lean/EuclideanRange.lean#L1097) |
+| Upper and lower bounds | [`universal_upper`](lean/EuclideanRange.lean#L1385), [`universal_lower`](lean/EuclideanRange.lean#L1442) |
+| Equality of the atomic primal and dual costs | [`primal_dual`](lean/EuclideanRange.lean#L1631) |
+| Construction of a two-point partner | [`realize_atoms`](lean/EuclideanRange.lean#L1670) |
+| Range with fixed first law, dual formulation | [`prescribed_first`](lean/EuclideanRange.lean#L1694) |
+| Range over all centered laws, dual formulation | [`full_range`](lean/EuclideanRange.lean#L1705) |
+| Positive linear functional and cutoff estimate | [`extend`](lean/EuclideanRange.lean#L1807), [`bound`](lean/EuclideanRange.lean#L1933) |
+| Marginals and weak duality | [`marginals`](lean/EuclideanRange.lean#L2040), [`dual_le`](lean/EuclideanRange.lean#L2090) |
+| Existence and value of the minimum | [`minimum`](lean/EuclideanRange.lean#L2125), [`wasserstein_eq`](lean/EuclideanRange.lean#L2145) |
+| Range over centered laws, coupling formulation | [`coupling_range`](lean/EuclideanRange.lean#L2157) |
+| Prescribed first law and two-point construction | [`coupling_prescribed`](lean/EuclideanRange.lean#L2168), [`coupling_atoms`](lean/EuclideanRange.lean#L2182) |
 
 ## Verification
 

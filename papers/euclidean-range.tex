@@ -461,14 +461,14 @@ The accompanying \href{https://github.com/mathinfty/euclidean-zolotarev/blob/mai
 The two-point calculation takes place in a real Hilbert space.
 The general measure statements use a finite-dimensional real
 inner product space with its Borel sets.
-For general laws the formal definition of squared transport cost
-is $S-2h$ with $h$ defined by \eqref{eq:dual}. Its identification
-with the coupling definition uses the classical duality theorem
-cited above, external to the formalization. For the upper estimate,
-the scaled midpoint inequality gives a feasible pair in
-\eqref{eq:dual} after rearrangement. For two-point measures the
-file proves equality of the dual value and the minimum over all
-coupling matrices.
+The file defines the squared Wasserstein distance as the infimum
+of the quadratic cost over Borel probability couplings. It proves
+attainment and the dual formula \eqref{eq:dual} in this setting.
+The proof uses the Riesz extension theorem and the
+Riesz--Markov--Kakutani representation theorem. A cutoff argument
+using the two second moments identifies both marginals and the cost.
+For two-point laws the file also computes the minimum directly
+over all coupling matrices.
 
 \begin{center}
 \renewcommand{\arraystretch}{1.11}
@@ -482,8 +482,9 @@ Lemma~\ref{lem:contact} & \lean{Pair.Plan.sharp}\\
 Theorem~\ref{thm:binary} & \lean{Pair.binary_formula}, \lean{Pair.orthogonal}\\
 Atomic transport & \lean{Pair.transport}, \lean{Pair.primal_dual}\\
 Corollary~\ref{cor:binary} & \lean{Pair.endpoint_upper}, \lean{Pair.endpoint_lower}\\
-Two-point realization & \lean{Laws.realize_atoms}\\
-Theorem~\ref{thm:range} & \lean{Laws.prescribed_first}, \lean{Laws.full_range}\\
+Duality and attainment & \lean{Laws.Centered.minimum}\\
+Two-point realization & \lean{Laws.coupling_atoms}\\
+Theorem~\ref{thm:range} & \lean{Laws.coupling_prescribed}, \lean{Laws.coupling_range}\\
 \bottomrule
 \end{tabular}
 \end{center}

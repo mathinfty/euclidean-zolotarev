@@ -97,7 +97,7 @@ def main():
         env["LEAN_PATH"] = os.pathsep.join([str(folder), *paths])
         env["PATH"] = str(Path(run(["lake", "env", "lean", "--print-prefix"], LEAN, env))
                           / "bin") + os.pathsep + env["PATH"]
-        verify_module(LEAN / "EuclideanRange.lean", folder, env, opts, 30)
+        verify_module(LEAN / "EuclideanRange.lean", folder, env, opts, 39)
     print("\nCompilation and kernel replay passed.")
 
 
